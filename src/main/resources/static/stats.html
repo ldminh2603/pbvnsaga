@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Saga Seeds</title>
+  <link rel="icon" href="./img/favicon.ico" type="image/x-icon">
+  <script src="./static.js"></script>
+  <script src="./libs/js-yaml.min.js"></script>
+  <link rel="stylesheet" href="./theme/font-awesome.min.css">
+  <link rel="stylesheet" href="./theme/all.min.css">
+  <style>
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      background-color: #000000;
+      color: #fff;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      padding: 10px 10px 10px 10px;
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: #333;
+      color: #fff;
+      z-index: 9999;
+      font-size: smaller;
+    }
+
+    .footer a {
+      color: white;
+    }
+
+    .logo {
+      height: 20px;
+    }
+
+    body {
+      background-color: #26303a;
+      color: #ecf0f1;
+      font-family: 'Arial', sans-serif;
+      overflow-y: hidden;
+    }
+
+    .content {
+      margin: 50px 20px 20px 20px;
+      padding: 20px;
+      background-color: #34495e;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      transition: margin-left 0.3s;
+      max-height: calc(100vh - 70px);
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 8px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background-color: #222;
+    }
+
+    tr:nth-child(even) {
+      background-color: #333;
+    }
+
+    .status-label,
+    .health-label {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .STOPPED,
+    .INVOKE_FAILED {
+      background-color: #f15050;
+      color: #fff;
+    }
+
+    .RUNNING {
+      background-color: #05a505;
+      color: #fff;
+    }
+
+    .INVOKE_OK {
+      background-color: #67d967;
+      color: #fff;
+    }
+
+    .READY {
+      background-color: #4b4bd6;
+      color: #fff;
+    }
+    .WARNING {
+      background-color: orange;
+      color: #fff;
+    }
+
+    .RESTARTING {
+      background-color: #d1753c;
+      color: #fff;
+    }
+
+    .time-cell {
+      font-size: 12px;
+    }
+
+    .rounded-icon {
+      border-radius: 20%;
+      background-color: white;
+      width: 20px;
+      height: 20px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(91, 88, 88, 0.4);
+    }
+
+    .modal-content {
+      background-color: #333;
+      margin: 15% auto;
+      padding: 20px;
+      border: 1px solid #888;
+      width: 50%;
+    }
+
+    .close {
+      color: #f3b7b7;
+      float: right;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .close:hover,
+    .close:focus {
+      color: rgb(193, 49, 49);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .endpoint-name-cell {
+      cursor: pointer;
+      text-align:left;
+    }
+
+    .endpoint-name-cell a {
+      color: #99e3ee;
+      text-decoration: underline;
+    }
+
+    .endpoint-name-cell a:hover {
+      color: rgb(79, 178, 194);
+      text-decoration: underline;
+    }
+
+    .modal-table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    .modal-table tr:nth-child(even) {
+      background-color: #3e3a3a;
+    }
+
+    .modal-table td,
+    .modal-table th {
+      border: 1px solid #979494;
+      padding: 8px;
+      text-align: left;
+    }
+
+    .modal-table th:first-child,
+    .modal-table td:first-child {
+      border-left: 1px solid #dddddd;
+    }
+
+    #mainTable th {
+      cursor: pointer;
+    }
+
+    #mainTable td,
+    #mainTable th {
+      text-align: center;
+    }
+
+    .health-box {
+      width: 10px;
+      height: 20px;
+      border-radius: 10%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    .health-box-green {
+      background-color: green;
+    }
+
+    .health-box-red {
+      background-color: red;
+    }
+
+    .health-box-orange {
+      background-color: orange;
+    }
+
+    .health-box {
+      position: relative;
+    }
+
+    .tooltip {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      padding: 5px;
+      border-radius: 5px;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .health-box:hover .tooltip {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <img class="logo" alt="" src="./img/hamburger.png">
+    <div>
+      <a href="index.html" style="color: white;"><i class="fas fa-home"></i></a>
+    </div>
+    <img alt="" class="logo" src="./img/oracle-logo.png">Saga
+    &nbsp;
+    <span id="saga-version"></span>
+  </div>
+  <div class="content-wrapper">
+    <div class="content" id="content">
+      <h2>EndPoint Status</h2>
+      <div id="mainTableDiv"></div>
+    </div>
+  </div>
+  <div class="footer">
+    <p>
+      <a href="http://www.oracle.com/us/corporate/index.html#menu-about"> About Oracle</a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/corporate/contact/index.html">Contact Us </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/index.html"> Legal Notices </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/terms/index.html"> Terms Of Use </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/privacy/index.html"> Your Privacy Rights </a>
+      &nbsp; | &nbsp;
+      Copyright © 2024 Oracle and/or its affiliates All rights reserved.
+    </p>
+  </div>
+  <div id="endpointModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <script>
+    function callAPI(meth, uri, data) {
+      var xhr = new XMLHttpRequest();
+      var resptxt;
+      console.log(meth + ':' + uri + ':' + data);
+      xhr.open(meth, '.' + uri, false);
+      xhr.setRequestHeader('Content-Type', 'text/plain');
+      xhr.onload = function () {
+        if (xhr.status === 200) {
+          resptxt = xhr.responseText;
+          console.log(uri);
+          console.log(resptxt);
+        } else {
+          console.log('Error: ' + xhr.status);
+        }
+      };
+      try {
+        xhr.send(data);
+        return resptxt;
+      } catch (e) {
+        console.log(e);
+        return null;
+      }
+    }
+    function getAPI(uri) {
+      return callAPI('GET', uri, '');
+    }
+    function fetchMeta(uri) {
+      return JSON.parse(getAPI(uri));
+    }
+    var applicationYaml = {};
+    applicationYaml = getAPI('/api/application-yaml');
+    //meta_general = fetchMeta('/api/meta/application/all');
+    //meta_msgs = fetchMeta('/api/meta/messages/all');
+    //meta_listeners = fetchMeta('/api/meta/listeners/all');
+    //meta_transport = fetchMeta('/api/meta/transport/all');
+    //meta_connection = fetchMeta('/api/meta/connection/all');
+    //saga_version=getAPI('/api/saga-version');
+    appInfo = fetchMeta('/api/appInfo');
+    document.getElementById("saga-version").innerText = appInfo.applicationVersion;
+    appConfig = jsyaml.load(applicationYaml);
+
+    jsonData = fetchMeta('/api/getEndPointStatus');
+
+    console.log('jsonData');
+    console.log(JSON.stringify(jsonData, null, 2));
+    console.log('appConfig');
+    console.log(JSON.stringify(appConfig, null, 2));
+    //console.log('meta_transport');
+    //console.log(JSON.stringify(meta_transport, null, 2));
+    function formatTime(milliseconds) {
+      if (milliseconds === 0) return '';
+      const date = new Date(milliseconds);
+      const hours = date.getHours();
+      const minutes = date.getMinutes();
+      const seconds = date.getSeconds();
+      return `${hours}:${minutes}:${seconds}`;
+    }
+    function createTableRows(data) {
+    let tableRows = '';
+    for (const key in data) {
+        const row = data[key];
+        const statusClass = row.status;
+        const healthClass = row.health;
+        const avgResponseTime = (row.invocations + row.failures) === 0 ? 0 : row.elapsed / (row.invocations + row.failures);
+
+        let displayStatus = row.status; // Default to row.status
+        let statusLabels = []; // To store status labels for CSS classes
+
+        if (row.threadStatus && Object.keys(row.threadStatus).length > 0) {
+            const threadStatusCount = Object.keys(row.threadStatus).reduce((acc, key) => {
+                acc[row.threadStatus[key]] = (acc[row.threadStatus[key]] || 0) + 1;
+                return acc;
+            }, {});
+            displayStatus = Object.entries(threadStatusCount).map(([status, count]) => {
+                statusLabels.push(status); // Store status labels for CSS classes
+                return `${status} (${count})`;
+            }).join(' ');
+
+            // Generate separate <span> elements for each status label
+            statusLabels = statusLabels.map(label => `<span class="status-label ${label}">${label}(${threadStatusCount[label]})</span>`);
+        }
+
+        if (statusLabels.length === 0) {
+            statusLabels.push(`<span class="status-label ${displayStatus}">${displayStatus}</span>`); // If no threadStatus, use displayStatus
+        }
+
+        const transportEndpoint = appConfig.transports.endPoints.find(endpoint => endpoint.endPointName === row.endPointName);
+        const listenerEndpoint = appConfig.listeners.endPointNames.find(endpoint => endpoint.endPointName === row.endPointName);
+
+        const transportIcon = transportEndpoint ? `<img class="rounded-icon" alt="" width="20" height="20" src="./img/${transportEndpoint.transport}.png">` : '';
+        const listenerIcon = listenerEndpoint ? `<img class="rounded-icon" alt="" src="./img/listener.png">` : '';
+        const endpointDetails = JSON.stringify(transportEndpoint);
+        const endpointNameCell = `<td class="endpoint-name-cell" style="text-align:left" data-details='${endpointDetails}'><a href="#">${row.endPointName}</a></td>`;
+
+        // Rendering health status as small colored boxes
+        let healthBoxes = '';
+        row.heathCheckBeats.forEach(beat => {
+            let colorClass = 'health-box-orange'; // Default color
+            if (beat.status === 'S') {
+                colorClass = 'health-box-green';
+            } else if (beat.status === 'F') {
+                colorClass = 'health-box-red';
+            }
+            const tooltipContent = `Status: ${beat.status}<br>Time: ${formatTime(beat.beatTime)}<br>Error: ${beat.err}`;
+            healthBoxes += `<div class="health-box ${colorClass}" data-tooltip="${tooltipContent}"></div>`;
+            //healthBoxes += `<div class="health-box ${colorClass}"></div>`;
+        });
+
+        // Add status labels to the displayStatus
+        const statusLabelsString = statusLabels.join(' ');
+        console.log("endPointName" + `${row.endPointName}`);
+        console.log("statusLabelsString" + `${statusLabelsString}`);
+
+        tableRows += `
+                <tr>
+                    <td>${transportIcon}</td>
+                    <td>${listenerIcon}</td>
+                    ${endpointNameCell}
+                    <td style="text-align:left" >${statusLabelsString}</td>
+                    <td style="text-align:left" class="health-cell">${healthBoxes}</td>
+                    <td>${row.invocations}</td>
+                    <td>${row.failures}</td>
+                    <td>${row.restarts}</td>
+                    <td>${row.healthChecks}</td>
+                    <td class="time-cell">${formatTime(row.lastInvocationTime)}</td>
+                    <td class="time-cell">${formatTime(row.lastFailureTime)}</td>
+                    <td class="time-cell">${formatTime(row.lastRestartTime)}</td>
+                    <td class="time-cell">${formatTime(row.lastHealthCheckTime)}</td>
+                    <td class="time-cell">${avgResponseTime.toFixed(2)}</td>
+                </tr>`;
+    }
+    return tableRows;
+}
+
+
+
+    function renderTable() {
+      //const table = document.getElementById('mainTable');
+      const mainTableDiv = document.getElementById('mainTableDiv');
+      const table = document.createElement('table');
+      table.id = 'mainTable';
+      const br = document.createElement('br');
+      mainTableDiv.appendChild(table);
+      mainTableDiv.appendChild(br);
+      mainTableDiv.appendChild(br);
+      mainTableDiv.appendChild(br);
+      mainTableDiv.appendChild(br);
+      const tableHeader = `
+        <thead>
+            <tr>
+                <th>&nbsp; </th>
+                <th>&nbsp; </th>
+                <th onclick="sortTable(2)">EndPoint Name <i class="fa">&#xf0dc;</i> </th>
+                <th onclick="sortTable(3)">Status <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(4)">HealthCheck Beats</th>
+                <th onclick="sortTable(5)">Invocations <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(6)">Failures <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(7)">Restarts <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(8)">HealthChecks <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(9)">Last Invocation Time <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(10)">Last Failure Time <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(11)">Last Restart Time <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(12)">Last HealthCheck Time <i class="fa">&#xf0dc;</i></th>
+                <th onclick="sortTable(13)">Avg. Response Time <i class="fa">&#xf0dc;</i></th>
+            </tr>
+        </thead>`;
+      const tableBody = `<tbody>${createTableRows(jsonData)}</tbody>`;
+      table.innerHTML = tableHeader + tableBody;
+    }
+    function sortTable(columnIndex) {
+      console.log("sort " + columnIndex);
+      const table = document.getElementById('mainTable');
+      const rows = Array.from(table.getElementsByTagName('tr')).slice(1); // Exclude table header row
+      const ascending = table.getAttribute('data-sort-direction') === 'asc';
+
+      rows.sort((a, b) => {
+        const aValue = a.getElementsByTagName('td')[columnIndex].innerText;
+        const bValue = b.getElementsByTagName('td')[columnIndex].innerText;
+        if (aValue === bValue) return 0;
+        return ascending ? (aValue > bValue ? 1 : -1) : (aValue < bValue ? 1 : -1);
+      });
+      table.setAttribute('data-sort-direction', ascending ? 'desc' : 'asc');
+      rows.forEach(row => table.appendChild(row));
+    }
+
+    renderTable();
+
+    function buildHTMLTable(obj) {
+      let tableHTML = '<table class="modal-table">';
+      for (const key in obj) {
+        if (obj.hasOwnProperty(key)) {
+          const value = obj[key];
+          if (Array.isArray(value)) {
+            value.forEach((element, index) => {
+              if (typeof element === 'object') {
+                tableHTML += `<tr class="${index % 2 === 0 ? 'even' : 'odd'}"><td>${key}[${index}]</td><td>${buildHTMLTable(element)}</td></tr>`;
+              } else {
+                tableHTML += `<tr class="${index % 2 === 0 ? 'even' : 'odd'}"><td>${key}[${index}]</td><td>${element}</td></tr>`;
+              }
+            });
+          } else if (typeof value === 'object') {
+            tableHTML += `<tr><td>${key}</td><td>${buildHTMLTable(value)}</td></tr>`;
+          } else {
+            tableHTML += `<tr><td>${key}</td><td>${value}</td></tr>`;
+          }
+        }
+      }
+      tableHTML += '</table>';
+      return tableHTML;
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.target.classList.contains('endpoint-name-cell') || e.target.closest('.endpoint-name-cell')) {
+        e.preventDefault();
+        const modal = document.getElementById('endpointModal');
+        const modalBody = document.getElementById('modalBody');
+        const endpointCell = e.target.classList.contains('endpoint-name-cell') ? e.target : e.target.closest('.endpoint-name-cell');
+        const endpointDetails = JSON.parse(endpointCell.getAttribute('data-details'));
+        modalBody.innerHTML = '';
+        modalBody.innerHTML = buildHTMLTable(endpointDetails);
+        modal.style.display = 'block';
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (e.target.classList.contains('close')) {
+        const modal = document.getElementById('endpointModal');
+        modal.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('click', function (e) {
+      const modal = document.getElementById('endpointModal');
+      if (e.target === modal) {
+        modal.style.display = 'none';
+      }
+    });
+
+    // Add this JavaScript code after creating the table
+    document.querySelectorAll('.health-box').forEach(box => {
+      box.addEventListener('mouseenter', function (e) {
+        const tooltipContent = e.target.getAttribute('data-tooltip');
+        const tooltip = document.createElement('div');
+        tooltip.classList.add('tooltip');
+        tooltip.innerHTML = tooltipContent;
+        e.target.appendChild(tooltip);
+      });
+
+      box.addEventListener('mouseleave', function () {
+        const tooltip = document.querySelector('.tooltip');
+        if (tooltip) {
+          tooltip.parentNode.removeChild(tooltip);
+        }
+      });
+    });
+  </script>
+</body>
+
+</html>

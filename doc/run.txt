@@ -1,0 +1,13 @@
+cd E:\MayAo\Project\PBVNSAGA
+mvn spring-boot:run "-Dspring-boot.run.arguments=--spring.config.location=file:///E:/MayAo/Project/PBVNSAGA/config/applications.yaml"
+mvn spring-boot:run "-Dspring-boot.run.arguments=--spring.config.location=file:///E:/MayAo/Project/PBVNSAGA/config/applications.yaml" 2>&1 | Select-Object -Last 80
+
+
+cd F:\MayAo\Project\SAGA
+
+New-Item -ItemType Directory -Force .\src\main\db\mig
+New-Item -ItemType Directory -Force .\src\main\db\init
+
+mvn clean package -DskipTests
+
+Copy-Item .\target\OracleBankingSaga-5.1.4.war.original .\target\saga.war -Force

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!--statusListener class="ch.qos.logback.core.status.OnConsoleStatusListener" /-->
+    <springProperty scope="context" name="APPLICATION_NAME" source="application.name" defaultValue="oracle-banking-saga"/>
+    <springProperty scope="context" name="STDOUT" source="logger.appenders.stdout"/>
+    <springProperty scope="context" name="STDOUTCOLOUR" source="logger.appenders.stdoutColour"/>
+    <springProperty scope="context" name="LOGFILE" source="logger.appenders.logFile"/>
+    <springProperty scope="context" name="JSONFILE" source="logger.appenders.jsonFile"/>
+    <springProperty scope="context" name="LOGSTASH" source="logger.appenders.logStash"/>
+    <springProperty scope="context" name="LOGGERLEVEL" source="logger.properties.level"/>
+    <springProperty scope="context" name="LOGSTASH_HOST" source="logger.properties.logStashHost"/>
+    <springProperty scope="context" name="LOGSTASH_PORT" source="logger.properties.logStashPort"/>
+    <springProperty scope="context" name="FILE_LOG_DIR" source="logger.properties.logFilePath"/>
+
+    <include resource="org/springframework/boot/logging/logback/defaults.xml" />
+    <if condition='property("STDOUTCOLOUR").equals("true")'>
+    <then>
+        <appender name="STDOUTCOLOUR" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>
+                    %magenta(%d{yyyy-MM-dd HH:mm:ss.SSS}) %highlight(%-5level) %cyan(%logger{5}.%L [%-4.30thread])  %blue([%X{multiTripId}]) %green([%X{msgId}]) - %msg%n
+                </pattern>
+            </encoder>
+        </appender>
+    </then>
+    </if>
+    <if condition='property("STDOUT").equals("true")'>
+    <then>
+        <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>
+                      [%d{yyyy-MM-dd HH:mm:ss.SSS}] [%-5level] %logger{5}.%L [%-4.30thread] [%X{multiTripId}] [%X{msgId}] - %msg%n
+                </pattern>
+            </encoder>
+        </appender>
+    </then>
+    </if>
+    <if condition='property("LOGSTASH").equals("true")'>
+    <then>
+        <appender name="LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+            <destination>${LOGSTASH_HOST}:${LOGSTASH_PORT}</destination>
+            <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+                <providers>
+                    <mdc /> <!-- MDC variables on the Thread will be written as JSON fields -->
+                    <context /> <!--Outputs entries from logback's context -->
+                    <version /> <!-- Logstash json format version, the @version field in the output -->
+                    <logLevel />
+                    <loggerName />
+                    <threadName />
+                    <message />
+                    <logstashMarkers />
+                    <arguments />
+                    <stackTrace />
+                    <pattern>
+                        <pattern>
+                            {"application_name": "${APPLICATION_NAME:-saga}"}
+                        </pattern>
+                    </pattern>
+                </providers>
+            </encoder>
+        </appender>
+    </then>
+    </if>
+    <if condition='property("JSONFILE").equals("true")'>
+    <then>
+        <appender name="JSONFILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${FILE_LOG_DIR}/${APPLICATION_NAME:-saga}.json.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>${FILE_LOG_DIR}/${APPLICATION_NAME:-saga}.%d{yyyy-MM-dd}.log</fileNamePattern>
+                <maxHistory>7</maxHistory>
+                <totalSizeCap>1GB</totalSizeCap>
+            </rollingPolicy>
+            <append>true</append>
+            <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <timestamp>
+                <fieldName>ts</fieldName>
+                    <pattern>yyyy-MM-dd' 'HH:mm:ss.SSS</pattern>
+                </timestamp>
+                <!--context /--> <!--Outputs entries from logback's context -->
+                <!--version> <fieldName>vr</fieldName> </version--> <!-- Logstash json format version, the @version field in the output -->
+                <logLevel> <fieldName>lvl</fieldName> </logLevel>
+                <loggerName> <fieldName>nm</fieldName> </loggerName>
+                <threadName> <fieldName>thr</fieldName> </threadName>
+                <message> <fieldName>msg</fieldName> </message>
+                <!--logstashMarkers /-->
+                <arguments />
+                <stackTrace />
+                <mdc/>
+                <!--pattern> your desired pattern </pattern-->
+                <!-- provides the fields in the configured pattern -->
+                <pattern>
+                <!-- the pattern that defines what to include -->
+                    <pattern>
+                    { "ln": "%L" }
+                    </pattern>
+                </pattern>
+                </providers>
+            </encoder>
+        </appender>
+    </then>
+    </if>
+    <if condition='property("LOGFILE").equals("true")'>
+    <then>
+        <appender name="LOGFILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${FILE_LOG_DIR}/${APPLICATION_NAME:-saga}.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>${FILE_LOG_DIR}/${APPLICATION_NAME:-saga}.%d{yyyy-MM-dd}.log</fileNamePattern>
+                <maxHistory>7</maxHistory>
+                <totalSizeCap>1GB</totalSizeCap>
+            </rollingPolicy>
+            <encoder>
+                <pattern>
+                    [%d{yyyy-MM-dd HH:mm:ss.SSS}] [%-5level] %logger{5}@[%-4.30thread] [%X{multiTripId}] [%X{msgId}] - %msg%n
+                </pattern>
+            </encoder>
+        </appender>
+    </then>
+    </if>
+    <root level="${LOGGERLEVEL}">
+        <if condition='property("STDOUTCOLOUR").equals("true")'>
+        <then>
+            <appender-ref ref="STDOUTCOLOUR" />
+        </then>
+        </if>
+        <if condition='property("STDOUT").equals("true")'>
+        <then>
+            <appender-ref ref="STDOUT" />
+        </then>
+        </if>
+        <if condition='property("LOGSTASH").equals("true")'>
+        <then>
+            <appender-ref ref="LOGSTASH" />
+        </then>
+        </if>
+        <if condition='property("LOGFILE").equals("true")'>
+        <then>
+            <appender-ref ref="LOGFILE" />
+        </then>
+        </if>
+        <if condition='property("JSONFILE").equals("true")'>
+        <then>
+            <appender-ref ref="JSONFILE" />
+        </then>
+        </if>
+    </root>
+</configuration>

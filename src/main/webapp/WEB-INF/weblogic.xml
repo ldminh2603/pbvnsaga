@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wls:weblogic-web-app xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://xmlns.oracle.com/weblogic/weblogic-web-app"
+        xmlns:wls="http://www.bea.com/ns/weblogic/90"
+        xsi:schemaLocation="http://java.sun.com/xml/ns/j2ee http://java.sun.com/xml/ns/j2ee/web-app_2_4.xsd
+        http://www.bea.com/ns/weblogic/90 http://www.bea.com/ns/weblogic/90/weblogic-web-app.xsd">
+    <wls:context-root>/saga</wls:context-root>
+    <wls:security-role-assignment>
+        <wls:role-name>authenticated-users</wls:role-name>
+        <wls:principal-name>users</wls:principal-name>
+    </wls:security-role-assignment>
+</wls:weblogic-web-app>

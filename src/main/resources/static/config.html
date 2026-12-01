@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+  
+<head>
+  <title>Saga Seeds</title>
+  <link rel="icon" href="./img/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="./theme/codemirror.min.css">
+  <link rel="stylesheet" href="./theme/dracula.min.css">
+  <link rel="stylesheet" href="./theme/all.min.css">
+  <script src="./libs/codemirror.min.js"></script>
+  <script src="./libs/yaml.min.js"></script>
+  <script src="./libs/js-yaml.min.js"></script>
+  <script src="./static.js"></script>
+  <script src="./saga.js"></script>
+  <style>
+    body {
+      background-image: url('./img/texture-7.png');
+      background-repeat: repeat;
+      margin: 0;
+      padding: 0;
+      font-family: Arial;
+    }
+    .header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background-color: #333;
+    color: #fff;
+    z-index: 9999;
+    display: flex;
+  }
+  .footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: #333;
+    color: #fff;
+    z-index: 9999;
+    font-size: smaller;
+  }
+  .footer a {
+    color: white;
+  }
+  .content {
+    margin-top: 30px;
+    margin-bottom: 5px;
+    margin-left: 150px;
+    padding: 20px;
+    overflow-y: auto;
+    padding-top: 100px;
+  }
+  .logo {
+      height: 20px;
+    }
+    .box {
+      display: inline-block;
+      width: 100px;
+      height: 100px;
+      background-color: white;
+      margin: 5px;
+      padding: 10px;
+      text-align: center;
+      border-radius: 20px;
+      box-shadow: 1px 1px 8px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      position: relative; /* Added */
+      transition: transform 0.3s;
+    }
+    .box:hover {
+      transform: scale(1.05);
+    }
+    .box img {
+      width: 40px;
+      height: 40px;
+      margin-bottom: 10px;
+    }
+    .box .delete-button {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      font-weight: bold;
+      color: rgb(120, 118, 124);
+      cursor: pointer;
+    }
+    .box .delete-button:hover {
+      color: rgba(255, 0, 0, 0.523);
+      transform: scale(1.2);
+    }
+
+    #chartContainer {
+      text-align: center;
+    }
+
+    #modal {
+      display: none;
+      width: calc(60vw);
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.3s, opacity 0.3s;
+    }
+    .modal-content {
+      padding: 20px;
+    }
+    .modal-close {
+      float: right;
+      cursor: pointer;
+      color: rgb(152, 146, 144);
+    }
+    .modal-close-close:hover {
+      transform: scale(1.2);
+      color: rgba(207, 12, 12, 0.7);
+    }
+    .modal-close-save:hover {
+      color: green;
+      transform: scale(1.2);
+    }
+    .fixed-label {
+      display: inline-block;
+      width: 110px;
+      color: grey;
+      font-size: small;
+      font-style: italic;
+    }
+    #modalBody label {
+      display: block;
+      justify-content: flex-end;
+      align-items: center;
+      margin-bottom: 10px;
+      width: 100%;
+      text-align: left;
+    }
+    #modalBody label span {
+        flex-shrink: 0;
+    }
+    #modalBody input[type="text"] {
+      width: 100%;
+      padding: 5px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    .box.dragging {
+      opacity: 0.5;
+    }
+    .box.drop-zone {
+      border: 2px dashed #aaa;
+    }
+    .form-container {
+      background-color: #f5f5f5;
+      border: 1px solid #dcdcdc;
+      border-radius: 4px;
+      box-shadow: 0px 2px 4px rgba(73, 72, 72, 0.1);
+      padding: 10px;
+    }
+    .object-container {
+      background-color: white;
+      border: 1px solid #dcdcdc;
+      border-radius: 4px;
+      box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.1);
+      margin: 10px;
+      padding: 10px;
+    }
+    .list-container {
+      margin-bottom: 10px;
+    }
+    .list-item {
+      margin-bottom: 5px;
+      border: 1px solid rgb(210, 214, 215);
+      padding: 10px;
+    }
+    .drawer-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 400px; /* Adjust the width as needed */
+      background-color: #fff;
+      border-radius: 0 10px 10px 0;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      z-index: 9999;
+      transform: translateX(100%);
+      transition: transform 0.3s, opacity 0.3s;
+      overflow-y: auto;
+    }
+    .drawer-modal.open {
+      transform: translateX(0);
+    }
+    .drawer-modal-content {
+      padding: 20px;
+    }
+    .modal-close {
+      float: right;
+      cursor: pointer;
+    }
+    .modal-start {
+      float: left;
+      display: inline-block;
+    }
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 9998;
+    }
+
+    .boxname-endpoint-container {font-family: Arial;color: #bfa45acb;}
+    .boxname-connection-container {font-family: Arial;color: #59b1be;}
+    .boxname-message-container {font-family: Arial;color: #a5819d;}
+    .boxname-listener-container {font-family: Arial;color: #7774bf;}
+    .boxname-general-container {font-family: Arial;color: #99ad64;}
+
+    .boxtype-endpoint-container {font-family: Arial;font-size: small;color: #465493;}
+    .boxtype-connection-container {font-family: Arial;font-size: small;color: #617555;}
+    .boxtype-message-container {font-family: Arial;font-size: small;color: #6c4a6e;}
+    .boxtype-listener-container {font-family: Arial;font-size: small;color: #e5c7b1;}
+    .boxtype-general-container {font-family: Arial;font-size: small;color: #7b3c2c;}
+
+.tooltip-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 5px;
+}
+
+.tooltip-button i {
+  color: #000;
+}
+
+.tooltip {
+  position: absolute;
+  background-color: #000;
+  color: #fff;
+  padding: 5px;
+  border-radius: 3px;
+  font-size: 14px;
+  z-index: 9999;
+}
+
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 150px;
+  height: 100%;
+  background-color: #f0f0f0;
+}
+
+.sidebar ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sidebar li {
+  padding: 10px;
+}
+
+.sidebar a {
+  text-decoration: none;
+  color: #333;
+  font-weight: bold;
+}
+
+.sidebar a:hover {
+  background-color: #ccc;
+}
+
+.container-class {
+  background-color: rgba(255, 255, 255, 0.5);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+  box-shadow: 1px 1px 8px rgba(0, 0, 0, 0.3);
+}
+.header-label {
+  display: inline-block;
+  background-color: white;
+  padding: 5px 10px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  box-shadow: 1px 1px 8px rgba(0, 0, 0, 0.3);
+}
+.CodeMirror {
+      height: 80vh;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div onclick="toggleIndex()">
+      <img class="logo" alt="" src="./img/hamburger.png">
+    </div>
+    <div>
+      <a href="index.html" style="color: white;"><i class="fas fa-home"></i></a>
+    </div>
+    <img alt="" class="logo" src="./img/oracle-logo.png">Saga
+    &nbsp;
+    <div id="saga-version">.</div>
+    <div class ="modal-close">
+    <input type="text" id="searchBox" placeholder="Search">
+    <button id="showYamlButton">Show YAML</button>
+    <input type="file" id="fileInput"/>
+  </div>
+  </div>
+  <div class="sidebar">
+    <br><br><br>
+    <ul>
+      <li><a href="#general-container">&#x2609; General</a></li>
+      <li><a href="#endpoint-container">&#x2945; Endpoints</a></li>
+      <li><a href="#connection-container">&#x260D; Connections</a></li>
+      <li><a href="#message-container">&#x2709; Messages</a></li>
+      <li><a href="#listener-container">&#x260E; Listeners</a></li>
+    </ul>
+  </div>
+  <div class="content">
+  <div class="header-label"><label>General:</label></div>
+  <div id="general-container" class="container-class" ></div>
+  <div class="header-label">
+  <label>EndPoints:</label><button id="add-endpoint">+</button>
+  </div>
+  <div id="endpoint-container" class="container-class"></div>
+  <div class="header-label">
+  <label>Connections:</label><button id="add-connection">+</button>
+  </div>
+  <div id="connection-container" class="container-class"></div>
+  <div class="header-label">
+  <label>Messages:</label><button id="add-message">+</button>
+  </div>
+  <div id="message-container" class="container-class" ></div>
+  <div class="header-label">
+  <label>Listeners:</label><button id="add-listener">+</button>
+  </div>
+  <div id="listener-container" class="container-class"></div>
+  <div id="modal" class="drawer-modal">
+    <div class="drawer-modal-content">
+    <div>
+      <div class="modal-start">
+        <img id="modalImg" alt="" width="20" height="20"/>
+        <span id="modalTitle"></span>
+      </div>
+      <div class="modal-close">
+        <span class="modal-close-save" id="modalSaveButton">&#10003; OK </span> &nbsp;
+        <span class="modal-close-save" id="downloadYamlButton">&#8675; Download</span> &nbsp;      
+        <span class="modal-close-close" id="modalCloseButton">&#10005; close</span>
+      </div>
+    </div>
+    <br>
+    <div class="modal-content">
+      <div id="modalBody"></div>
+      <div id="epForm"></div>
+      </div>
+    </div>
+  </div>
+  </div>
+  <div class="footer">
+    <p>
+    <a href="http://www.oracle.com/us/corporate/index.html#menu-about"> About Oracle</a>
+    &nbsp; | &nbsp;
+    <a href="http://www.oracle.com/us/corporate/contact/index.html">Contact Us </a>
+    &nbsp; | &nbsp;
+    <a  href="http://www.oracle.com/us/legal/index.html"> Legal Notices </a>
+    &nbsp; | &nbsp;
+    <a  href="http://www.oracle.com/us/legal/terms/index.html"> Terms Of Use </a>
+    &nbsp; | &nbsp;
+    <a  href="http://www.oracle.com/us/legal/privacy/index.html"> Your Privacy Rights </a>
+    &nbsp; | &nbsp;
+    Copyright (c) 2024 Oracle and/or its affiliates All rights reserved. 
+    </p>
+  </div>
+  <script>
+
+var meta_ep_new={"obj":[{"name":"endPointName","class":"java.lang.String","doc":"Unique Name for the EndPoint"},{"name":"transport","class":"java.lang.String"}]};
+var meta_conn_new={"obj":[{"name":"authCredialName","class":"java.lang.String"}, {"name":"transport","class":"java.lang.String"}]};
+var meta_msgs_new={"obj":[{"name":"msgCode","class":"java.lang.String"}]};
+var meta_listeners_new={"obj":[{"name":"endPointName","class":"java.lang.String"}]};
+
+var applicationYaml={};
+var codeMirrorEditor;
+
+applicationYaml=getAPI('/api/application-yaml');
+meta_general=fetchMeta('/api/meta/application/all');
+meta_msgs=fetchMeta('/api/meta/messages/all');
+meta_listeners=fetchMeta('/api/meta/listeners/all');
+meta_transport= fetchMeta('/api/meta/transport/all');
+meta_connection=fetchMeta('/api/meta/connection/all');
+//meta_logger=fetchMeta('/api/meta/logger/all');
+
+appInfo=fetchMeta('/api/appInfo');
+document.getElementById("saga-version").innerText=appInfo.applicationVersion;
+
+if (!applicationYaml) {
+  applicationYaml=applicationYaml_static;
+}
+if (!meta_general) {
+  meta_general=meta_general_static;
+}
+if (!meta_msgs) {
+  meta_msgs=meta_msgs_static;
+}
+if (!meta_listeners) {
+  meta_listeners=meta_listeners_static;
+}
+if (!meta_transport) {
+  meta_transport=meta_transport_static;
+}
+if (!meta_connection) {
+  meta_connection=meta_connection_static;
+}
+
+var lov_transport=[];
+meta_transport.obj.forEach(function (field) {
+  if (field.name === 'transport') {
+    lov_transport=field.lov;
+  }
+})
+var lov_transport_conn=[];
+meta_connection.obj.forEach(function (field) {
+  if (field.name.indexOf('Connection')) {
+    lov_transport_conn.push(field.name.substring(0, field.name.indexOf("Connection")));
+  }
+})
+var c_metas={};
+function addMeta(lov_transport, meta , containerId, new_meta) {
+  lov_transport.forEach(function (transport) {
+    console.log('transport = '+transport);
+    c_meta1=[];
+    meta.obj.forEach(function (field) {
+    var lbool=false;
+    if (field.endPointType) {
+      console.log('endpointType::');
+      field.endPointType.forEach(function (ep) {
+        if (ep.toLowerCase()===transport.toLowerCase()) {
+          lbool=true;
+        }
+      })
+    } else {
+      lbool=true;
+    }
+    if (lbool) {
+      c_meta1.push(field);
+    }
+    console.log(c_meta1);
+    c_metas[containerId+'.'+transport.toLowerCase()]=c_meta1;
+  })
+})
+c_metas[containerId+'.new']=new_meta.obj;
+}
+
+addMeta(lov_transport, meta_transport, 'endpoint-container', meta_ep_new);
+addMeta(lov_transport_conn, meta_connection, 'connection-container', meta_conn_new);
+c_metas['message-container']=meta_msgs.obj;
+c_metas['message-container.new']=meta_msgs_new.obj;
+c_metas['listener-container']=meta_listeners.obj;
+c_metas['listener-container.new']=meta_listeners_new.obj;
+c_metas['general-container']=meta_general.obj;
+
+
+    var dataBuffer = {}
+    //var boxesPerRow = 5;
+    var currContainerId;
+    var currBoxType;
+    var currBoxName;
+    var currBoxIdx;
+    var containerBoxes={}
+    var currMeta={}
+    var itemNo=0;
+
+    var modal = document.getElementById("modal");
+    var modalBackdrop = document.createElement("div");
+    modalBackdrop.className = "modal-backdrop";
+
+    function generateBoxes(containerId) {
+      var chartContainer = document.getElementById(containerId);
+      chartContainer.innerHTML = '';
+      var boxes=containerBoxes[containerId];
+      if (boxes !== null) {
+      for (var i = 0; i < boxes.length; i++) {
+        var boxData=boxes[i];
+        var boxName=boxData.boxName
+        var boxType=boxData.boxType
+        var box = document.createElement('div');
+        box.className = 'box';
+        box.draggable = true;
+        box.addEventListener('click', function(containerId,boxType,boxName,boxIdx) {
+        return function() {
+            showModal(containerId,boxType,boxName,boxIdx);
+        };
+        }(containerId,boxType,boxName,i));
+        var boxIcon = document.createElement('img');
+        boxIcon.src = './img/' + boxType + '.png';
+        box.appendChild(boxIcon);
+        var boxNameDiv = document.createElement('div');
+        boxNameDiv.textContent = boxName;
+        boxNameDiv.className = 'boxname-'+containerId;//'boxname';
+        box.appendChild(boxNameDiv);
+        var boxTypeDiv = document.createElement('div');
+        boxTypeDiv.textContent = boxType;
+        boxTypeDiv.className = 'boxtype-'+containerId;;
+        box.appendChild(boxTypeDiv);
+        if (containerId != 'general-container') {
+          var deleteButton = document.createElement('div');
+          deleteButton.className = 'delete-button';
+          deleteButton.innerHTML = '&#10006;';
+          deleteButton.addEventListener('click', function(event) {
+            event.stopPropagation();
+            var box = event.target.closest('.box');
+            if (box && box.parentNode) {
+              box.parentNode.removeChild(box);
+            }
+            reArrangeBoxes(box.id.substring(0, box.id.indexOf('.')));
+          });
+        box.appendChild(deleteButton);
+      }
+      box.id= containerId + '.' + boxName;
+      chartContainer.appendChild(box);
+    }
+    }}
+
+    function addContainer(containerId, boxes) {
+      console.log('in add container '+ containerId);
+      var containers=[]
+      var chartContainer = document.getElementById(containerId);
+      chartContainer.addEventListener('drop', function(event) {
+        handleDrop(event, containerId);
+      });
+      chartContainer.addEventListener('dragstart', handleDragStart);
+      chartContainer.addEventListener('dragover', handleDragOver);
+      chartContainer.addEventListener('dragenter', handleDragEnter);
+      chartContainer.addEventListener('dragleave', handleDragLeave);
+      chartContainer.addEventListener('dragend', handleDragEnd);
+      if (boxes !==null) {
+      for (var i = 0; i < boxes.length; i++) {
+        var boxdata = boxes[i];
+        var boxName;
+        var boxType;
+        var boxObj={}
+        if (containerId == 'endpoint-container') {
+          boxName = boxdata.endPointName;
+          boxType = boxdata.transport;
+        } else if (containerId == 'connection-container') {
+          boxName = boxdata.authCredialName; 
+          for (var key in boxdata) {
+            if ( key.indexOf("Connection") > 0) {
+              boxType = key.substring(0, key.indexOf("Connection"));
+              break;
+            }
+          }
+        } else if (containerId == 'message-container') {
+          boxName = boxdata.msgCode;
+          boxType = 'message';
+        } else if (containerId == 'listener-container') {
+          boxName = boxdata.endPointName;
+          boxType=dataBuffer['endpoint-container.'+boxdata.endPointName].transport;
+        } else if (containerId == 'general-container') {
+          boxName = boxdata.applicationProperties.name;
+          boxType = 'properties';
+        }
+        dataBuffer[containerId+'.'+boxName]=boxdata;
+        boxObj.boxName=boxName;
+        boxObj.boxType=boxType;
+        containers.push(boxObj);
+      }}
+      containerBoxes[containerId]=containers;
+      generateBoxes(containerId);
+    }
+
+    function parseYaml() {
+      console.log('in parseYaml');
+      parsedData = jsyaml.load(applicationYaml);
+      console.log(parsedData);
+      addContainer('endpoint-container',parsedData.transports.endPoints);
+      addContainer('connection-container',parsedData.authorization.credentials);
+      addContainer('message-container',parsedData.messages.msgCodes);
+      addContainer('listener-container',parsedData.listeners.endPointNames);
+      var props=[];
+      props[0]=parsedData.server;
+      try {
+        props[0].jasyptProperties=parsedData.jasypt.encryptor;
+      } catch (error) {  
+        console.log("Could not parse Jasypt Key");
+      }
+      try {
+        props[0].loggerProperties=parsedData.logger;
+      } catch (error) {  
+        console.log("Could not parse Logger");
+      }
+      props[0].applicationProperties = parsedData.application;
+      props[0]["sysPropList"]=parsedData['system-properties'].sysPropList;
+      addContainer('general-container',props);
+      console.log('after parseYaml')
+    }
+
+    parseYaml();
+
+    var modal = document.getElementById('modal');
+    var modalCloseButton = document.getElementById('modalCloseButton');
+    var modalSaveButton = document.getElementById('modalSaveButton');
+    var modalTitle = document.getElementById('modalTitle');
+    var modalImg= document.getElementById('modalImg');
+    var modalBody = document.getElementById('modalBody');
+
+    document.getElementById('showYamlButton').addEventListener('click', function() {
+      let obj1={};
+      let applicationProperties1={};
+      let serverProperties1={};
+      let sysPropList1=[];
+      let endPoints1=[];
+      let msgCodes1=[];
+      let listeners1=[];
+      let connections1=[];
+      let boxes1 = Array.from(document.getElementsByClassName('box'));
+      boxes1.forEach(function(box) {
+        console.log(box.id);
+        if (box.id.startsWith('general-container.')){
+          serverProperties1=Object.assign({}, dataBuffer[box.id]);
+          applicationProperties1=serverProperties1.applicationProperties;
+          sysPropList1=serverProperties1.sysPropList;
+          //jasyptKey1=serverProperties1.jasyptKey;
+          jasyptProperties1 = serverProperties1.jasyptProperties;
+          loggerProperties1 = serverProperties1.loggerProperties;
+          delete serverProperties1.sysPropList;
+          delete serverProperties1.applicationProperties;
+          delete serverProperties1.jasyptProperties;
+          delete serverProperties1.loggerProperties;
+
+        } else if (box.id.startsWith('endpoint-container.')){
+          endPoints1.push(dataBuffer[box.id]);
+        } else if(box.id.startsWith('message-container.')){
+          msgCodes1.push(dataBuffer[box.id]);
+        } else if(box.id.startsWith('listener-container.')){
+          listeners1.push(dataBuffer[box.id]);
+        } else if(box.id.startsWith('connection-container.')){
+          connections1.push(dataBuffer[box.id]);
+        }
+    });
+    obj1={  "server" : serverProperties1,
+            "application": applicationProperties1,
+            "jasypt": {"encryptor": jasyptProperties1},
+            "logger": loggerProperties1,
+            "system-properties" : {"sysPropList":sysPropList1},
+            "transports": {"endPoints":endPoints1},
+            "messages" : {"msgCodes":msgCodes1},
+            "listeners": {"endPointNames":listeners1},
+            "authorization":{"credentials":connections1}
+          }
+    console.log(obj1);
+
+//    var yamlString = jsyaml.dump(obj1);
+var yamlString = convertToYAML(obj1);
+
+    console.log(yamlString);
+    showYaml(yamlString);
+  });
+
+  
+  function convertToYAML(obj) {
+  function quoteStringIfNecessary(value) {
+    if (typeof value === 'string') {
+      return isNaN(Number(value)) ? '^^' + value + '^^' : '~~' + value + '~~';
+    }
+    return value;
+  }
+  function processObject(obj) {
+    if (Array.isArray(obj)) {
+      return obj.map(function (value) {
+        return processObject(value);
+      });
+    } else if (typeof obj === 'object' && obj !== null) {
+      var yamlObj = {};
+      for (var key in obj) {
+        if (obj.hasOwnProperty(key)) {
+          var value = obj[key];
+          yamlObj[key] = processObject(value);
+        }
+      }
+      return yamlObj;
+    } else {
+      return quoteStringIfNecessary(obj);
+    }
+  }
+  var processedObj = processObject(obj);
+  var yamlString = jsyaml.dump(processedObj);
+  yamlString = yamlString.replace(/\^\^/g, '"').replace(/~~/g, '');
+  /*
+  var updatedString = yamlString.replace(/>\-\n(\s+)"(.*?)"/g, function(match, p1, p2) {
+  return ">-\n" + p1 + p2.replace(/"/g, '');
+  });
+  */
+ yamlString = yamlString.replace(/\"true\"/g,'true');
+ yamlString = yamlString.replace(/\"TRUE\"/g,'true');
+ yamlString = yamlString.replace(/\"false\"/g,'false');
+ yamlString = yamlString.replace(/\"FALSE\"/g,'false');
+
+  var lines = yamlString.split('\n');
+var isInMultiLineValue = false;
+
+for (var i = 0; i < lines.length; i++) {
+  var line = lines[i].trim();
+
+  if (line.endsWith('>-')) {
+    isInMultiLineValue = true;
+    continue;
+  }
+
+  if (isInMultiLineValue && line.startsWith('"')) {
+    var startIndex = i;
+    var endIndex = i;
+
+    while (endIndex < lines.length && !lines[endIndex].trim().endsWith('"')) {
+      endIndex++;
+    }
+
+    if (endIndex < lines.length) {
+      lines[startIndex] = lines[startIndex].replace(/^(\s*)"/, '$1');
+      lines[endIndex] = lines[endIndex].replace(/"$/, '');
+      i = endIndex;
+      isInMultiLineValue = false;
+    }
+  }
+}
+
+var replacedString = lines.join('\n');
+
+
+  return replacedString;
+  }
+
+
+  function showYaml(yamlString) {
+    document.getElementById('epForm').innerHTML='';
+    document.getElementById('downloadYamlButton').style.display='inline-block';
+    //document.getElementById('applyYamlButton').style.display='inline-block';
+    //document.getElementById('restartSagaButton').style.display='inline-block';
+    document.getElementById('modalCloseButton').style.display='inline-block';
+    var yamlContainer = document.createElement('textarea');
+    //yamlContainer.rows=100;
+    //yamlContainer.cols=100;
+    yamlContainer.textContent=yamlString;
+    yamlContainer.id='app-yaml';
+    currContainerId='app-yaml';
+    modalTitle.textContent = 'application.yaml';
+    modalImg.src = './img/yaml.png';
+    document.getElementById('epForm').appendChild(yamlContainer);
+    setTimeout(function () {
+          codeMirrorEditor = CodeMirror.fromTextArea(yamlContainer, {
+            mode: 'yaml',
+            theme: 'dracula',
+            lineNumbers: true,
+            readOnly: false
+          });
+        }, 100);
+    modal.style.display = 'block';
+    modal.classList.add("open");
+    document.body.appendChild(modalBackdrop);
+  }
+  function reArrangeBoxes(containerId) {
+      var boxes = Array.from(document.getElementsByClassName('box'));
+      containers=containerBoxes[containerId];
+      var idx={}
+      for (var i = 0; i < containers.length; i++) {
+        idx[containerId+'.'+containers[i].boxName]=i;
+      }
+      var newContainers=[];
+      boxes.forEach(function(box) {
+        if (box.id.startsWith(containerId+'.')) {
+            console.log('box => '+box.id);
+            console.log(idx[box.id]);
+            newContainers.push(containers[idx[box.id]]);
+        }
+        containerBoxes[containerId]=newContainers;
+        generateBoxes(containerId);
+    });
+  }
+  function handleDragStart(event) {
+      event.target.classList.add('dragging');
+    }
+    function handleDragOver(event) {
+      event.preventDefault();
+    }
+    function handleDragEnter(event) {
+      event.target.classList.add('drop-zone');
+    }
+    function handleDragLeave(event) {
+      event.target.classList.remove('drop-zone');
+    }
+    function handleDrop(event,containerId) {
+      event.preventDefault();
+      var draggingBox = document.querySelector('.box.dragging');
+      var dropZone = event.target.closest('.box');
+      if (draggingBox && dropZone) {
+        var chartContainer = document.getElementById(containerId);
+        var boxes = Array.from(chartContainer.getElementsByClassName('box'));
+        var draggingIndex = boxes.indexOf(draggingBox);
+        var dropIndex = boxes.indexOf(dropZone);
+        if (draggingIndex !== dropIndex) {
+          if (draggingIndex < dropIndex) {
+            chartContainer.insertBefore(draggingBox, dropZone.nextSibling);
+          } else {
+            chartContainer.insertBefore(draggingBox, dropZone);
+          }
+        }
+      }
+      event.target.classList.remove('drop-zone');
+      reArrangeBoxes(containerId);
+    }
+    function handleDragEnd(event) {
+      event.target.classList.remove('dragging');
+    }
+function showModal(containerId,boxType,boxName,boxIdx) {
+  var body = document.querySelector('body');
+  currContainerId=containerId;
+  currBoxType=boxType;
+  currBoxName=boxName;
+  currBoxIdx=boxIdx;
+  document.getElementById('epForm').innerHTML='';
+  var boxdata = dataBuffer[containerId+'.'+boxName];
+  console.log('boxData is');
+  console.log(boxdata);
+  modalTitle.textContent = boxName;
+  modalImg.src = './img/' + boxType + '.png';
+  var meta={};
+  boxtype=boxType.toLowerCase();
+  if (boxtype=='new') {
+      boxdata={}
+  }
+  currMeta=c_metas[containerId+'.'+boxtype];
+  if (!currMeta) {currMeta=c_metas[containerId]};
+  console.log('meta');
+  console.log(currMeta);
+  generateForm(currMeta, document.getElementById('epForm'), boxdata);
+  modal.style.display = 'block';
+  modal.classList.add("open");
+  document.body.appendChild(modalBackdrop);
+  }
+  modalCloseButton.addEventListener('click', function() {
+      modal.classList.remove("open");
+      document.body.removeChild(modalBackdrop);
+  });
+  modalSaveButton.addEventListener('click', function () {
+      console.log('save ' + currContainerId);
+      if (currContainerId=='app-yaml') {
+        applicationYaml = codeMirrorEditor.getValue();
+        console.log('applicationYaml '+applicationYaml );
+        parseYaml();
+      } else {
+      var formData = {};
+      traverseForm(document.getElementById('epForm'), formData);
+      console.log(formData);
+      var jsonData = createJSONFromFormData(currMeta, formData);
+      console.log('JSON.stringify ==> ');
+      console.log(JSON.stringify(jsonData));
+      if (currContainerId=='endpoint-container') {
+        //currBoxName=jsonData.endPointName;
+        currBoxName=document.getElementsByName('endPointName')[0].value;
+        jsonData.endPointName=currBoxName;
+        containerBoxes[currContainerId][currBoxIdx].boxType=jsonData.transport;
+        console.log('currBoxName ==> '+currBoxName);
+      } else if (currContainerId=='connection-container') {
+        currBoxName=jsonData.authCredialName;
+      } else if (currContainerId=='message-container') {
+        currBoxName=jsonData.msgCode;
+        containerBoxes[currContainerId][currBoxIdx].boxType='message';
+      } else if (currContainerId=='general-container') {
+        currBoxName=jsonData.applicationProperties.name;
+      } else if (currContainerId=='listener-container') {
+        currBoxName=jsonData.endPointName;
+        containerBoxes[currContainerId][currBoxIdx].boxType=dataBuffer['endpoint-container.'+currBoxName].transport;
+      }
+      containerBoxes[currContainerId][currBoxIdx].boxName=currBoxName;
+      dataBuffer[currContainerId+'.'+currBoxName]=jsonData;
+      generateBoxes(currContainerId);
+      }
+      var body = document.querySelector('body');
+      modal.classList.remove("open");
+      document.body.removeChild(modalBackdrop);
+    });
+    var addEp= document.getElementById("add-endpoint");
+    addEp.addEventListener('click', function () {
+      showModal('endpoint-container','new','New Endpoint',(containerBoxes['endpoint-container'].length+1));
+    });
+    document.getElementById("add-connection").addEventListener
+      ('click', function () {
+      showModal('connection-container','new','New Connection',(containerBoxes['connection-container'].length+1));
+      });
+    document.getElementById("add-message").addEventListener
+      ('click', function () {
+      showModal('message-container','new','New Message',(containerBoxes['message-container'].length+1));
+      });
+    document.getElementById("add-listener").addEventListener
+      ('click', function () {
+        showModal('listener-container','new','New Listener',(containerBoxes['listener-container'].length+1));
+      });
+    var modal = document.getElementById("modal");
+function addBox(){
+  var containers=containerBoxes[currContainerId];
+  var boxObj={}
+  var boxData={}
+  if (currContainerId=='endpoint-container') {
+    boxObj.boxName=document.getElementsByName('endPointName')[0].value;
+    boxData.endPointName=boxObj.boxName;
+    boxObj.boxType=document.getElementsByName('transport')[0].value;
+
+  } else if (currContainerId=='connection-container') {
+    boxObj.boxName=document.getElementsByName('authCredialName')[0].value;
+    boxData.authCredialName=boxObj.boxName;
+    boxObj.boxType=document.getElementsByName('transport')[0].value;
+  } else if (currContainerId=='message-container') {
+    boxObj.boxName=document.getElementsByName('msgCode')[0].value;
+    boxData.msgCode=boxObj.boxName;
+    boxObj.boxType='message';
+  } else if (currContainerId=='listener-container') {
+    boxObj.boxName=document.getElementsByName('endPointName')[0].value;
+    boxData.endPointName=boxObj.boxName;
+    boxObj.boxType=dataBuffer['endpoint-container.'+boxObj.boxName].transport;
+  }
+  containers.push(boxObj);
+  containerBoxes[currContainerId]=containers;
+  boxData.transport=boxObj.boxType
+  dataBuffer[currContainerId+'.'+boxObj.boxName]=boxData;
+  generateBoxes(currContainerId);
+  showModal(currContainerId,boxObj.boxType,boxObj.boxName,(containerBoxes[currContainerId].length-1));
+}
+function addToolTip(labelDiv,label,field) {
+  var tooltipSpan=document.createElement('span');
+  tooltipSpan.innerHTML = '&#9432;.';
+  tooltipSpan.className = 'tooltip-button';
+  tooltipSpan.addEventListener('click', function () {
+  var tooltip = document.createElement('div');
+    tooltip.className = 'tooltip';
+    if (field.doc) {
+      tooltip.innerHTML = '<b><i>'+field.name + '</i></b>: ' + field.doc;
+    } else {
+      tooltip.textContent = field.name;
+    }
+    var closeButton = document.createElement('button');
+    closeButton.innerHTML = 'x';
+    closeButton.className = 'tooltip-close-button';
+    closeButton.addEventListener('click', function () {
+    tooltip.parentNode.removeChild(tooltip);
+  });
+  tooltip.appendChild(closeButton);
+  labelDiv.appendChild(tooltip);
+  });
+  labelDiv.appendChild(tooltipSpan);
+  labelDiv.appendChild(label);
+  return labelDiv;
+}
+function generateForm(metaData, parentElement, formData) {
+console.log('FormData');
+console.log(formData);
+console.log('-------');
+  var formContainerWrapper = document.createElement('div');
+  var collapseButton = document.createElement('button');
+  collapseButton.textContent = '<';
+  collapseButton.type = 'button';
+  collapseButton.addEventListener('click', function () {
+    var content = this.nextElementSibling;
+    if (content.style.display === 'none') {
+      content.style.display = 'block';
+      this.textContent = '<';
+    } else {
+      content.style.display = 'none';
+      this.textContent = '>';
+    }
+  });
+  formContainerWrapper.appendChild(collapseButton);
+  var formContainer = document.createElement('div');
+  formContainer.className = 'form-container';
+  var form = document.createElement('form');
+  metaData.forEach(function (field) {
+  var labelDiv = document.createElement('div');
+  var label = document.createElement('label');
+  if (field.class === 'java.util.List') {
+      label.textContent = field.name;
+      var objectContainer = document.createElement('div');
+      var fieldset = document.createElement('fieldset');
+      fieldset.classList.add('object-container');
+      objectContainer.appendChild(fieldset);
+      label.style.display = 'inline-block';
+      fieldset.appendChild(addToolTip(labelDiv,label,field));
+      var listObjectContainer = document.createElement('div');
+      listObjectContainer.className = 'object-container';
+      var addButton = document.createElement('button');
+      addButton.textContent = '+';
+      addButton.type = 'button';
+      var listContainer = document.createElement('div');
+      listContainer.className = 'list-container';
+      addButton.addEventListener('click', function () {
+        var subObject = {};
+        field.obj.forEach(function (subField) {
+          subObject[subField.name] = '';
+        });
+        generateForm(field.obj, createListItem(listContainer), subObject);
+      });
+      listContainer.appendChild(addButton);
+      listObjectContainer.appendChild(labelDiv);
+      listObjectContainer.appendChild(listContainer);
+      form.appendChild(listObjectContainer);
+      if (formData && formData[field.name] && formData[field.name].length > 0) {
+        formData[field.name].forEach(function (itemData) {
+          var listItem = createListItem(listContainer);
+          generateForm(field.obj, listItem, itemData);
+        });
+      } else {
+        var listItem = createListItem(listContainer);
+        generateForm(field.obj, listItem, {});
+      }
+    } else if (field.obj) {
+      label.textContent = field.name;
+      var objectContainer = document.createElement('div');
+      var fieldset = document.createElement('fieldset');
+      fieldset.classList.add('object-container');
+      objectContainer.appendChild(fieldset);
+      label.style.display = 'inline-block';
+      fieldset.appendChild(addToolTip(labelDiv,label,field));
+      if (formData && formData[field.name]) {
+        generateForm(field.obj, fieldset, formData[field.name]);
+      } else {
+        generateForm(field.obj, fieldset, {});
+      }
+      form.appendChild(objectContainer);
+    } else {
+    var fixedlbl = document.createElement('label');
+    fixedlbl.textContent = field.name;
+    fixedlbl.className = 'fixed-label';
+    label.appendChild(fixedlbl);
+    var lov=[];
+    lov=field.lov;
+    if ((currContainerId=='endpoint-container' && field.name=='authCredialName')
+    || (currContainerId=='general-container' && field.name=='repositoryDBAuthCredentialName')
+     ) {
+      lov=[];
+      var boxes = Array.from(document.getElementsByClassName('box'));
+      boxes.forEach(function(box) {
+        if (box.id.startsWith('connection-container.')) {
+          lov.push(box.id.substring(box.id.indexOf('.') + 1));
+        }
+      })
+    } else if ( field.name=='loggerEndpoint'
+        || field.name=='configEndpoint'
+        || field.name=='targetEndPoint'
+        //|| (field.name=='endPointName' && currContainerId!='endpoint-container')
+        || (field.name=='endPointName' && field.doc!='Unique Name for the EndPoint')
+    ) {
+      //console.log('field.name =>' + field.name + '->' + field.doc);
+
+      lov=[];
+      var boxes = Array.from(document.getElementsByClassName('box'));
+      boxes.forEach(function(box) {
+        if (box.id.startsWith('endpoint-container.')) {
+          lov.push(box.id.substring(box.id.indexOf('.') + 1));
+        }
+      })
+    } if ( !lov && field.name=='transport') {
+      if (currContainerId==='endpoint-container') {
+        lov=lov_transport;
+      } else if (currContainerId==='connection-container'){
+        lov=lov_transport_conn;
+      }
+    }
+    if (lov) {
+      var select = document.createElement('select');
+      select.name = field.name;
+      var nulloption = document.createElement('option');
+      nulloption.value = '';
+      nulloption.textContent = '';
+      select.appendChild(nulloption);
+      lov.forEach(function (value) {
+        var option = document.createElement('option');
+        if(field.name=='transport') {
+          value=value.toLowerCase();
+        }
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+      label.appendChild(select);
+      console.log('field.name ' + field.name);
+      //if (formData && formData[field.name]) {
+      //  select.value = formData[field.name];
+      //  console.log('select.value' + select.value);
+      //}
+      if (formData && formData.hasOwnProperty(field.name)) {
+          const fieldValue = formData[field.name];
+          if (fieldValue !== undefined) {
+            select.value = fieldValue;
+          }
+      }
+    } else {
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.name = field.name;
+        itemNo++;
+        var itemId=field.name+itemNo;
+        input.id=itemId;
+
+        label.appendChild(input);
+        if (formData && formData[field.name]) {
+          input.value = formData[field.name];
+        }
+        var encryptButton=document.createElement('button');
+        encryptButton.textContent = 'Enc';
+        encryptButton.type = 'button';
+        encryptButton.addEventListener('click', function () {
+          doEncrypt(itemId);
+        });
+        label.appendChild(encryptButton);
+    }
+    form.appendChild(addToolTip(labelDiv,label,field));
+    }
+  });
+  formContainer.appendChild(form);
+  if (Object.keys(formData).length === 0 ) {
+    collapseButton.textContent = '>';
+    formContainer.style.display='none';
+  } else {
+    collapseButton.textContent = '<';
+    formContainer.style.display='block';
+  }
+  modalSaveButton.style.display='inline-block';
+  //document.getElementById('modalCloseButtonSep').style.display='inline-block';
+  document.getElementById('downloadYamlButton').style.display='none';
+  //document.getElementById('applyYamlButton').style.display='none';
+  //document.getElementById('restartSagaButton').style.display='none';
+  document.getElementById('modalCloseButton').style.display='inline-block';
+  if (currBoxType == 'new') {
+    formContainer.style.display='block';
+    modalSaveButton.style.display='none';
+    //document.getElementById('modalCloseSep').style.display='none';
+    var nextButton = document.createElement('button');
+      nextButton.textContent = 'Next';
+      nextButton.type = 'button';
+      nextButton.addEventListener('click', function () {
+        addBox();
+      });
+      formContainer.appendChild(nextButton);
+  }
+  formContainerWrapper.appendChild(formContainer);
+  parentElement.appendChild(formContainerWrapper);
+}
+function doEncrypt(itemId) {
+  console.log("itemId is  " +itemId);
+  console.log("item value " + document.getElementById(itemId).value);
+  var encruri="/api/jasypt-encr?input="+document.getElementById(itemId).value;
+  let boxes1 = Array.from(document.getElementsByClassName('box'));
+      boxes1.forEach(function(box) {
+        console.log(box.id);
+        let serverProperties1={};
+        if (box.id.startsWith('general-container.')){
+          serverProperties1=Object.assign({}, dataBuffer[box.id]);
+          jasyptProperties1 = serverProperties1.jasyptProperties;
+          encruri=encruri+"&password="+jasyptProperties1.password+"&algorithm="+jasyptProperties1.algorithm+"&keyObtentionIterations="+jasyptProperties1.keyObtentionIterations+"&saltGeneratorClassName="+jasyptProperties1.saltGeneratorClassName+"&ivGeneratorClassName="+jasyptProperties1.ivGeneratorClassName+"&stringOutputType="+jasyptProperties1.stringOutputType;
+        }
+    });
+      
+  var updatedencruri = encruri.replace(/#/g, '%23');
+  console.log("changed encr uri = " + updatedencruri);  
+  var encrVal=getAPI(updatedencruri);
+  console.log("Encr Val " + encrVal);
+  document.getElementById(itemId).value="ENC("+encrVal+")";
+}
+function createListItem(container) {
+  var listItem = document.createElement('div');
+  listItem.className = 'list-item';
+  var deleteButton = document.createElement('button');
+  deleteButton.textContent = '-';
+  deleteButton.type = 'button';
+  deleteButton.addEventListener('click', function () {
+    listItem.remove();
+  });
+  listItem.appendChild(deleteButton);
+  container.appendChild(listItem);
+  return listItem;
+}
+function createJSONFromFormData(metaData, formData) {
+  var jsonData = {};
+  console.log('meta: ');
+  console.log(metaData);
+  console.log('form: ');
+  console.log(formData);
+  metaData.forEach(function (field) {
+    console.log('field.name : '+ field.name);
+    if (field.class === 'java.util.List') {
+      if (formData[field.name]) {
+        console.log('Form Data : '+ formData[field.name]);
+        var listData = formData[field.name].map(function (item) {
+          return createJSONFromFormData(field.obj, item);
+        });
+        if (!isEmptyArray(listData)) {
+          jsonData[field.name] = listData;
+        }
+      }
+    } else if (field.obj) {
+      var formobj=createJSONFromFormData(field.obj, formData[field.name] || {});
+      if (!isEmptyObject(formobj)) {
+        jsonData[field.name] = formobj;
+      }
+    } else {
+      if (formData[field.name] !== null && formData[field.name] !== '') {
+          console.log(formData[field.name]);
+          jsonData[field.name] = formData[field.name];
+      }
+    }
+  });
+  return jsonData;
+}
+function isEmptyObject(value) {
+  if (typeof value !== 'object' || value === null) {
+    return true;
+  }
+  for (const key in value) {
+    if (value.hasOwnProperty(key) && value[key] !== null && value[key] !== '') {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isEmptyArray(value) {
+  if (!Array.isArray(value) || value.length === 0) {
+    return true;
+  }
+  for (const element of value) {
+    if (element !== null && element !== '' && !isEmptyObject(element)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function traverseForm(element, formData) {
+  var inputs = element.querySelectorAll('input[name], select[name]');
+  for (var i = 0; i < inputs.length; i++) {
+    var input = inputs[i];
+    formData[input.name] = input.value;
+  }
+  var fieldsets = element.querySelectorAll('fieldset');
+  for (var j = 0; j < fieldsets.length; j++) {
+    var fieldset = fieldsets[j];
+    var fieldsetName = fieldset.querySelector('label').textContent;
+    formData[fieldsetName] = {};
+    traverseForm(fieldset, formData[fieldsetName]);
+  }
+  var listContainers = element.querySelectorAll('.list-container');
+  for (var k = 0; k < listContainers.length; k++) {
+    var listContainer = listContainers[k];
+    var listItems = listContainer.querySelectorAll('.list-item');
+    var fieldName=listContainer.previousSibling.textContent;
+    if (fieldName.indexOf('.')>0) {
+      fieldName=fieldName.substring(fieldName.indexOf('.') + 1);
+    }
+    formData[fieldName] = [];
+    for (var l = 0; l < listItems.length; l++) {
+      var listItem = listItems[l];
+      var listItemData = {};
+      traverseForm(listItem, listItemData);
+      formData[fieldName].push(listItemData);
+    }
+  }
+}
+function handleFile(file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var fileContent = e.target.result;
+    console.log(fileContent);
+    applicationYaml=fileContent;
+    parseYaml();
+  };
+  reader.readAsText(file);
+}
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  var file = e.target.files[0];
+  console.log('file reader');
+  handleFile(file);
+  });
+  document.addEventListener('DOMContentLoaded', function() {
+  var links = document.querySelectorAll('.sidebar a');
+  for (var i = 0; i < links.length; i++) {
+    links[i].addEventListener('click', scrollToSection);
+  }
+  function scrollToSection(e) {
+    e.preventDefault();
+    var targetId = this.getAttribute('href');
+    var targetElement = document.querySelector(targetId);
+    if (targetElement) {
+      var offset = targetElement.offsetTop - 100;
+      window.scrollTo({
+        behavior: 'smooth',
+        top: offset
+      });
+    }
+  }
+});
+
+var downloadButton = document.getElementById("downloadYamlButton");
+downloadButton.addEventListener("click", function() {
+  var fileContent=codeMirrorEditor.getValue();
+  var blob = new Blob([fileContent], { type: "text/plain" });
+  var link = document.createElement("a");
+  link.download = "application.yaml";
+  link.href = window.URL.createObjectURL(blob);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(link.href);
+});
+
+var searchBox = document.getElementById('searchBox');
+searchBox.addEventListener('input', filterBoxes);
+function filterBoxes() {
+  var searchText = searchBox.value.toLowerCase();
+  var allBoxes = document.querySelectorAll('.box');
+
+  allBoxes.forEach(function(box) {
+    var boxName = box.querySelector('.boxname-' + box.id.split('.')[0]).textContent.toLowerCase();
+    var boxType = box.querySelector('.boxtype-' + box.id.split('.')[0]).textContent.toLowerCase();
+
+    if (searchText === '' || boxName.includes(searchText) || boxType.includes(searchText)) {
+      box.style.display = 'inline-block'; // Show the box if it matches the search text
+    } else {
+      box.style.display = 'none'; // Hide the box if it doesn't match the search text
+    }
+  });
+}
+/*
+document.getElementById("applyYamlButton").addEventListener("click", function() {
+  alert(callAPI('POST','/api/update-application-yaml',codeMirrorEditor.getValue()));
+});
+document.getElementById("restartSagaButton").addEventListener("click", function() {
+  callAPI('POST','/api/restart','');
+  alert('Restart Submitted');
+});
+*/
+</script>
+</body>
+</html>

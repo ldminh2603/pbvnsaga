@@ -1,0 +1,290 @@
+server:
+  port: 8006
+application:
+  name: "oracle-banking-saga-v5-1-4"
+  retryThreadSleep: 1000
+  retryCount: 10
+  asycThreadsEnabled: true
+  asycThreadPoolSize: 20
+  asycThreadPoolMaxSize: 50
+  asycThreadQueuelSize: 20
+jasypt:
+  encryptor:
+    password: "g1QFc2W1DA2n3c30530q1C0v0R6dCA"
+    algorithm: "PBEWITHHMACSHA512ANDAES_256"
+    keyObtentionIterations: 1000
+    saltGeneratorClassName: "org.jasypt.salt.RandomSaltGenerator"
+    ivGeneratorClassName: "org.jasypt.iv.RandomIvGenerator"
+    stringOutputType: "base64"
+logger:
+  appenders:
+    stdout: false
+    stdoutColour: false
+    logFile: true
+    jsonFile: false
+    LogStash: false
+  properties:
+    level: "info"
+    logFilePath: "/u01/app/SAGA"
+    logStashHost: null
+    logStashPort: null
+  ui:
+    - groupName: "saga-logs"
+system-properties:
+  sysPropList:
+    - sysPropName: "javax.net.ssl.trustStore"
+      sysPropValue: null
+    - sysPropName: "javax.net.ssl.trustStorePassword"
+      sysPropValue: null
+    - sysPropName: "javax.net.ssl.keyStore"
+      sysPropValue: null
+    - sysPropName: "javax.net.ssl.keyStorePassword"
+      sysPropValue: null
+    - sysPropName: "oracle.jms.traceLevel"
+      sysPropValue: null
+    - sysPropName: "oracle.jms.minSleepTime"
+      sysPropValue: 10
+    - sysPropName: "oracle.jms.maxSleepTime"
+      sysPropValue: 30
+transports:
+  endPoints:
+    - transport: "aq"
+      authCredialName: "SAGA_DB"
+      aqEndPoint:
+        queueName: "PBB_SMS_TMP_Q"
+      additionalProperties:
+        listenerThreads: 3
+      msgCodeIdentifier:
+        identifierTag: "PBB_TMP_SMS"
+      endPointName: "sms_tmp_Listener"
+    - endPointName: "sms_tmp_Endpt"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "https://172.68.68.96:5102/ords/VNDPBB_REST/rest/json/echo/"
+        httpMethod: "POST"
+      targetEndPoints:
+        - endPointName: "sms_tmp_Endpt_RESP"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: >-
+          begin
+          pkg_saga_notify.pr_process_sms_res(:input,:headers,:outputheaders);
+          end;
+      endPointName: "sms_tmp_Endpt_RESP"
+    - endPointName: "sms_tmpsoap_Endpt"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: >-
+          http://webservices.oorsprong.org/websamples.countryinfo/CountryInfoService.wso
+        httpMethod: "POST"
+      targetEndPoints:
+        - endPointName: "sms_tmpsoap_Endpt_RESP"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "text/xml; charset=utf-8"
+    - transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: >-
+          begin
+          pkg_saga_notify.pr_process_sms_resxml(:input,:headers,:outputheaders);
+          end;
+      endPointName: "sms_tmpsoap_Endpt_RESP"
+    - transport: "aq"
+      authCredialName: "SAGA_DB"
+      aqEndPoint:
+        queueName: "DM_AU_HEAD_Q"
+      additionalProperties:
+        listenerThreads: 3
+        tuples:
+          - tupleName: "Content"
+            tupleValue:
+              identifier: "header"
+              identifierTag: "Content-Type"
+      msgCodeIdentifier:
+        identifierTag: "DM_ADDHEAD_MSG"
+      endPointName: "DM_AU_HEAD_Listener"
+    - endPointName: "DM_ADDHEAD_REST"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "http://172.68.68.97:8007/ords/VNDPBB_REST/rest/json1/echo/"
+        httpMethod: "POST"
+      targetEndPoints:
+        - endPointName: "DM_ADDHEAD_RESTRESP"
+    - endPointName: "DM_ADDHEAD_RESTRESP"
+      transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: >-
+          begin
+          pkg_dm_au_head.pr_process_addhead_out_restres(:input,:headers,:output,:outputheaders);
+          end;
+      targetEndPoints:
+        - endPointName: "sms_ADDHEAD_Next"
+    - endPointName: "sms_ADDHEAD_Next"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "http://172.68.68.97:8007/ords/VNDPBB_REST/rest/json2/echo/"
+        httpMethod: "POST"
+      targetEndPoints:
+        - endPointName: "sms_ADDHEAD_Next_RESP"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: >-
+          begin
+          pkg_dm_au_head.pr_process_addhead_out_restres1(:input,:headers,:output,:outputheaders);
+          end;
+      endPointName: "sms_ADDHEAD_Next_RESP"
+    - transport: "file"
+      authCredialName: "SAGA_DB"
+      fileEndPoint:
+        fileName: "/u01/app/SAGA/tmp/a.txt"
+        wipDirectory: "/u01/app/SAGA/tmp2/"
+        fileContent: "oracle"
+        statement: >-
+          select :fileName || (sysdate+level) from dual connect by level <
+          10
+      endPointName: "fileWrterEP"
+    - endPointName: "fileWatcherEP"
+      transport: "file"
+      fileEndPoint:
+        fileReadFormat: "BASE64"
+        fileWatchDirectory: "/u01/app/SAGA/filescan/fileWatchDirectory/"
+        fileArchiveDirectory: "/u01/app/SAGA/filescan/fileArchiveDirectory/"
+        graceTime: 10000
+        sleepTime: 1000
+      targetEndPoints:
+        - endPointName: "javaprocessScan"
+    - endPointName: "jobEP"
+      transport: "job"
+      jobEndPoint:
+        cronExpression: "0/20 * * * * ?"
+      targetEndPoints:
+        - endPointName: "oraenp1"
+    - transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: "begin  pkg_dm_au_head.sp_checkjpb(); end;"
+      endPointName: "oraenp1"
+    - transport: "file"
+      fileEndPoint:
+        fileReadFormat: "TEXT"
+        fileWatchDirectory: "/u01/app/SAGA/tmp3/12356.txt"
+        fileArchiveDirectory: "/u01/app/SAGA/tmp4/12356.txt"
+        graceTime: 20000
+        sleepTime: 1000
+      endPointName: "fileWatcherEP1"
+    - endPointName: "httpGetListenerEP"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "/saga/http/get/something"
+        httpMethod: "GET"
+      targetEndPoints:
+        - endPointName: "dbProcEP"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: >-
+          begin pkg_saga_notify.htp_listen(:input, :headers,
+          :output,:outputheaders); end;
+      endPointName: "dbProcEP"
+    - endPointName: "httpPostEP"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "/saga/http/post/something"
+        httpMethod: "POST"
+      targetEndPoints:
+        - endPointName: "javaSavePdfEP"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "multipart/form-data"
+    - transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: >-
+          begin pkg_saga_notify.pr_process_pos_res(:input, :headers,
+          :output,:outputheaders); end;
+      endPointName: "spPostEP"
+    - transport: "java"
+      javaEndPoint:
+        externalJarFile: "/u01/app/SAGA/lib/saga-pdf-upload.jar"
+        className: "com.pbb.saga.PdfUploadHandler"
+        methodName: "process"
+      endPointName: "javaSavePdfEP"
+    - transport: "java"
+      javaEndPoint:
+        externalJarFile: "/u01/app/SAGA/lib/saga-pdf-upload.jar"
+        className: "com.pbb.saga.PdfUploadHandler"
+        methodName: "processscanfile"
+      endPointName: "javaprocessScan"
+    - transport: "http"
+      httpEndPoint:
+        endPointURL: "https://jsonplaceholder.typicode.com/posts/1"
+        httpMethod: "GET"
+      endPointName: "httpgettest"
+    - endPointName: "httpex"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "/http/api/httpgettest"
+        httpMethod: "GET"
+      targetEndPoints:
+        - endPointName: "sp_httpget"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - transport: "oracle"
+      authCredialName: "SAGA_DB"
+      oracleEndPoint:
+        statement: >-
+          begin
+          pkg_saga_notify.sp_httpgettest(:input,:headers,:output,:outputheaders);
+          end;
+      endPointName: "sp_httpget"
+messages:
+  msgCodes:
+    - msgCode: "PBB_TMP_SMS"
+      endPointNames:
+        - endPointName: "sms_tmpsoap_Endpt"
+    - msgCode: "DM_ADDHEAD_MSG"
+      endPointNames:
+        - endPointName: "DM_ADDHEAD_REST"
+    - msgCode: "fileWatcherEP"
+    - msgCode: "htp_msg"
+      endPointNames:
+        - endPointName: "sms_tmp_Endpt_RESP"
+    - msgCode: "MSGhttpPostEP"
+      endPointNames:
+        - endPointName: "spPostEP"
+listeners:
+  endPointNames:
+    - endPointName: "sms_tmp_Listener"
+    - endPointName: "DM_AU_HEAD_Listener"
+    - endPointName: "jobEP"
+    - endPointName: "fileWatcherEP"
+    - endPointName: "httpGetListenerEP"
+    - endPointName: "httpPostEP"
+authorization:
+  credentials:
+    - authCredialName: "FCUBS_DB"
+      oracleConnection:
+        initialPoolSize: 2
+        maxPoolSize: 100
+        minPoolSize: 2
+        oracleJndi: "jdbc/FCUBS_PBB"
+    - authCredialName: "SAGA_DB"
+      oracleConnection:
+        initialPoolSize: 2
+        maxPoolSize: 100
+        minPoolSize: 2
+        oracleJndi: "jdbc/SAGA_PBB"

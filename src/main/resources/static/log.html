@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Saga Logs</title>
+    <link rel="stylesheet" href="./theme/font-awesome.min.css">
+    <link rel="stylesheet" href="./theme/all.min.css">
+    <script src="./saga.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #111;
+        }
+
+        header {
+            background-color: #333;
+            color: white;
+            text-align: center;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .container {
+            display: flex;
+            height: 95vh;
+        }
+
+        .sidebarexpand {
+            float: right;
+        }
+
+        .logo {
+            height: 20px;
+        }
+
+        .sidebar {
+            background-color: #353434;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .tree-item {
+            padding-left: 20px;
+        }
+
+        #hierarchy {
+            font-family: FontAwesome;
+            width: 300px;
+        }
+
+        .foldercontainer,
+        .file {
+            display: block;
+            padding: 2px 2px 2px 20px;
+        }
+
+        .folder {
+            color: rgb(102, 158, 209);
+        }
+
+        .file {
+            color: #72c072;
+        }
+
+        .folder,
+        .file {
+            cursor: pointer;
+        }
+
+        .folder:hover,
+        .file:hover {
+            background: rgb(78, 79, 79);
+        }
+
+        .folder:before,
+        .file:before {
+            padding-right: 10px;
+        }
+
+        .fetched-file {
+            color: #51f767;
+        }
+
+        .opened-file {
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .selected-files {
+            display: inline-flex;
+            flex-wrap: wrap;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            margin-right: 5px;
+            padding: 1px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .file-item span {
+            flex-grow: 1;
+        }
+
+        .file-item button {
+            margin-left: 5px;
+            color: red;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .file-item button:focus {
+            outline: none;
+        }
+
+        .log-content {
+            height: 100%;
+            max-height: 100%;
+            overflow-y: auto;
+            overflow-x: auto;
+        }
+
+        .log-content,
+        .log-data {
+            background-color: #111;
+            color: #dbd7d7;
+            font-family: monospace;
+            flex: 1;
+        }
+
+        tr:hover {
+            background-color: #554b4b;
+        }
+
+        .log-data table tbody {
+            border-collapse: collapse;
+            width: 100%;
+            border-bottom: 1px solid #454444;
+            transition: background-color 0.2s;
+            margin: 0;
+            padding: 0;
+        }
+
+        .log-data tr {
+            line-height: 1;
+            padding: 0;
+            margin: 0;
+            vertical-align: top;
+            text-align: left;
+        }
+
+        .log-data td {
+            border-bottom: 1px solid #454444;
+            padding: 0;
+            margin: 0;
+        }
+
+        .log-header,
+        .log-footer {
+            float: right;
+            background-color: #5c5a5a;
+        }
+
+        .timestamp {
+            padding: 10px;
+            color: #72c072;
+            white-space: nowrap;
+        }
+
+        .className {
+            padding: 5px;
+            color: #d579f9;
+            white-space: nowrap;
+        }
+
+        .ind1 {
+            padding: 5px;
+            color: #e7e8ec;
+            background-color: #3d627f;
+            white-space: nowrap;
+            font-size: xx-small;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+
+        .ind2 {
+            padding: 5px;
+            color: #e2d6e6;
+            background-color: #5c154e;
+            white-space: nowrap;
+            font-size: xx-small;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+
+        .stackTrace {
+            padding: 5px;
+            color: #e07d5c;
+            font-size: x-small;
+        }
+
+        .lineNumber {
+            padding: 5px;
+            color: #faf9f8;
+            font-size: x-small;
+            background-color: #5c154e;
+            font-weight: bold;
+        }
+
+        .file-name-div {
+            color: #9b9ceb;
+            background-color: #4d4b4b;
+            font-size: x-small;
+        }
+
+        .severity {
+            padding: 10px;
+            color: #FF0000;
+        }
+
+        .INFO {
+            padding: 10px;
+            color: #eee197;
+        }
+
+        .ERROR,
+        .FATAL {
+            padding: 10px;
+            color: #efeaea;
+            background-color: #eb5757;
+        }
+
+        .DEBUG {
+            padding: 10px;
+            color: #5a8eb5;
+        }
+
+        .TRACE {
+            padding: 10px;
+            color: #c2a3c5;
+        }
+
+        .search-panel {
+            background-color: #504e4e;
+            display: flex;
+        }
+
+        .label-span {
+            color: rgb(221, 218, 218);
+            font-size: small;
+        }
+
+        .group-span {
+            color: rgb(233, 244, 185);
+            background-color: #504e4e;
+            font-size: large;
+            display: inline-block;
+        }
+
+        .group-span:hover,
+        .group-span:focus {
+            background-color: #8f7676;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .dropdown-span {
+            color: rgb(241, 220, 170);
+            background-color: #6f6b6b;
+            font-size: small;
+            width:200px;
+            display: inline-block;
+            text-align: left;
+        }
+
+        .dropdown-span:hover,
+        .dropdown-span:focus {
+            background-color: rgb(183, 179, 179);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .search-highlight {
+            background-color: yellow;
+            color: blue;
+        }
+
+        .severity-dropdown {
+            position: relative;
+            display: block;
+            width: 100px;
+            text-align: left;
+            border-radius: 5px;
+            padding: 1px;
+            background-color: #9d069b;
+        }
+
+        .severity-trigger {
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .severity-options {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background-color: #3d3c3e;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 5px;
+            z-index: 1;
+        }
+
+        .severity-options label {
+            display: block;
+            margin: 5px 0;
+        }
+
+        .search-box {
+            background-color: rgb(108, 106, 106);
+            color: rgb(244, 240, 240);
+            border: none;
+            border-radius: 5px;
+            padding: 1px;
+        }
+
+        button {
+            background-color: #333;
+            color: #fff;
+            border: 2px solid #666;
+            border-radius: 3px;
+            padding: 2px 2px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        button:hover,
+        button:focus {
+            background-color: #555;
+            color: #fff;
+        }
+
+        .log-highlight {
+            background-color: rgb(19, 3, 52);
+            transition: background-color 1s ease, opacity 1s ease;
+        }
+
+        .notification-banner {
+            background-color: rgb(7, 148, 7);
+            color: white;
+            position: fixed;
+            top: 50px;
+            right: 10px;
+            padding: 10px;
+            z-index: 999;
+            transition: opacity 1s ease;
+        }
+
+        .error-banner {
+            background-color: rgb(194, 10, 10);
+            color: white;
+            position: fixed;
+            top: 50px;
+            right: 10px;
+            padding: 10px;
+            z-index: 999;
+            transition: opacity 1s ease;
+        }
+
+        .drag-bar {
+            width: 5px;
+            background-color: #333;
+            cursor: col-resize;
+            user-select: none;
+        }
+
+        .button-sort {
+            display: inline-block;
+            background-color: #333;
+            color: #fff;
+            border: 2px solid #666;
+            border-radius: 3px;
+            padding: 2px 2px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .button-sort:hover {
+            background-color: #f0f0f0;
+        }
+        
+        #hamburger-icon {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.dropdown {
+    display: none;
+    position: absolute;
+    top: 50;
+    left: 0;
+    background: #333; /* Dark gray background */
+    border: 1px solid #000; /* Border color */
+    border-radius: 5px; /* Rounded corners */
+    box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+    z-index: 2;
+}
+
+.dropdown-option {
+    color: #fff; /* Text color */
+    padding: 5px; /* Add some padding for better spacing */
+    cursor: pointer;
+    display: flex; /* Align icon and text horizontally */
+    align-items: center; /* Center vertically */
+}
+
+.dropdown-option i {
+    margin-right: 5px; /* Add some spacing between icon and text */
+}
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="header-left">
+            <div class="hamburger-icon" id="hamburger-icon">
+                <i class="fa fa-bars"></i>
+                <div class="dropdown" id="dropdown">
+                    side bar
+                    <div class="dropdown-span" onclick="expandSideBar('3')">
+                    Collapse
+                    </div>
+                    <div class="dropdown-span" onclick="expandSideBar('2')">
+                    Default Size
+                    </div>
+                    <div class="dropdown-span" onclick="expandSideBar('1')">
+                    Expand
+                    </div>
+                </div>
+            </div>
+            <div>
+                <a href="index.html" style="color: white;"><i class="fas fa-home"></i></a>
+            </div>
+            <img alt="" class="logo" src="./img/oracle-logo.png">SagaLogs &nbsp; &nbsp;
+            <div class="selected-files" id="selected-files"></div>
+        </div>
+        <div class="search-panel">
+            <div class="severity-dropdown">
+                <div class="severity-trigger">Log Level</div>
+                <div class="severity-options" id="severity-options"></div>
+            </div>
+            &nbsp;
+            <input type="text" id="search-box" placeholder="Filter lines with text">
+            <button id="search-button" class="search-button" title="Filter log data">
+                <i class="fa fa-filter"></i>
+            </button>
+            <button id="search-clear-button" class="search-clear-button" title="Clear Filter">
+                <i class="fa fa-eraser"></i>
+            </button>
+            <button id="save-button" class="save-button" title="Download to File">
+                <i class="fa fa-download"></i>
+            </button>
+        </div>
+    </header>
+    <div class="container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebarexpand">
+                <button id="expand-button">
+                    << </button>
+            </div>
+            <div id="summary-section">
+                <input type="text" id="filter-box" class="search-box" placeholder="Search file names"><br>
+                <input type="checkbox" id="multi-sel" name='multi-sel' value="Y">
+                <span class="label-span">Multi File</span>
+                <input type="checkbox" id="view-raw" name='view-raw' value="Y">
+                <span class="label-span">Raw View</span>
+                <div id="hierarchy-container"></div>
+            </div>
+        </div>
+        <div class="drag-bar" id="drag-bar"></div>
+        <div class="log-content" id="log-content">
+            <div class="log-header" id="log-header"></div>
+            <div class="log-data" id="log-data"></div>
+            <div class="log-footer" id="log-footer"></div>
+        </div>
+    </div>
+    <script>
+        const expandButton = document.getElementById('expand-button');
+        const summarySection = document.getElementById('summary-section');
+        let expandMode = 3;
+        var fileData = {};
+        var fileRawData = {};
+        var fileDetails = {}
+        var pagesize = 1000;
+        var uiProp = [];
+        var fileList = [];
+        expandButton.addEventListener('click', () => {
+            adjustSideBarSize();
+        });
+        function adjustSideBarSize(){
+            summarySection.style.display = 'block';
+            if (expandMode == 1) {
+                sidebar.style.width = '50%';
+                expandButton.innerText = '<';
+                expandMode = 2;
+            } else if (expandMode == 2) {
+                sidebar.style.width = '250px';
+                expandButton.innerText = '<<';
+                expandMode = 3;
+            } else if (expandMode == 3) {
+                sidebar.style.width = '20px';
+                expandButton.innerText = '>';
+                expandMode = 4;
+                summarySection.style.display = 'none';
+            } else if (expandMode == 4) {
+                sidebar.style.width = '250px';
+                expandButton.innerText = '>>';
+                expandMode = 1;
+            }
+        }
+        function processClickAction(elem) {
+            var type = elem.classList.contains("folder") ? "folder" : "file";
+            if (type == "file") {
+                addFile(elem.dataset.groupName, elem.innerText, elem.dataset.fullPath);
+            }
+            if (type == "folder") {
+                var isexpanded = elem.dataset.isexpanded == "true";
+                if (isexpanded) {
+                    elem.classList.remove("fa-folder-o");
+                    elem.classList.add("fa-folder");
+                }
+                else {
+                    elem.classList.remove("fa-folder");
+                    elem.classList.add("fa-folder-o");
+                }
+                elem.dataset.isexpanded = !isexpanded;
+                var toggleelems = [].slice.call(elem.parentElement.children);
+                var classnames = "file,foldercontainer".split(",");
+                toggleelems.forEach(function (element) {
+                    if (classnames.some(function (val) { return element.classList.contains(val); }))
+                        element.style.display = isexpanded ? "none" : "block";
+                });
+            }
+        }
+
+        var hierarchyContainer = document.getElementById("hierarchy-container");
+        hierarchyContainer.addEventListener("click", function (event) {
+            var elem = event.target;
+            if (elem.tagName.toLowerCase() == "span" && elem !== event.currentTarget) {
+                processClickAction(elem);
+            }
+        });
+        function fetchFileData(groupName, fullPath, tail, updateDisplay) {
+            console.log('fetchFileData groupName' + groupName + 'fullPath ' + fullPath);
+            var fileInfo = fileDetails[groupName + ':' + fullPath];
+            if (!fileInfo) {
+                fileInfo = {};
+                fileInfo.page = 1;
+                fileInfo.totLines = 0;
+                fileInfo.groupName = groupName;
+            }
+            tailInd = 0;
+            fromLine = 0;
+            toLine = 0;
+            if (tail) {
+                tailInd = 1;
+                fromLine = fileInfo.totLines;
+            }
+            console.log('group Name = ' + groupName);
+            url = uiProp[groupName].fileAPI;
+            console.log('API URL= ' + url);
+            url = url.replace(':groupName', groupName);
+            url = url.replace(':file', fullPath);
+            url = url.replace(':page', fileInfo.page);
+            url = url.replace(':offset', pagesize);
+            url = url.replace(':totLines', fileInfo.totLines);
+            url = url.replace(':from', fromLine);
+            url = url.replace(':tail', tailInd);
+            url = url.replace(':to', toLine);
+            console.log('API URL Fetch=' + url);
+            data = callAPI(url);
+            var upd = false;
+            console.log('tail=' + tail);
+            if (data.headers['totlines']) {
+                if (!tail) {
+                    firstLine = data.headers['firstline'];
+                    if (
+                        (firstLine)
+                        && data.headers['firstline'] != fileInfo.firstLine
+                        && (firstLine > 0)) {
+                        upd = true;
+                        fileInfo.firstLine = data.headers['firstline'];
+                        if (fileInfo.page == 1) {
+                            fileInfo.totLines = data.headers['totlines'];
+                        }
+                        fileInfo.page = fileInfo.page + 1;
+                    }
+                } else {
+                    if (data.headers['totlines'] != fileInfo.totLines) {
+                        console.log('upd2');
+                        upd = true;
+                        fileInfo.totLines = data.headers['totlines'];
+                    }
+                }
+            } else {
+                console.log('upd3');
+                upd = true;
+                fileInfo.totLines = -1;
+            }
+            if (upd) {
+                parseLog(groupName, fullPath, data.text, tail, updateDisplay);
+            }
+            if (updateDisplay) {
+                if (upd) {
+                    showBanner('More Data fetched!', 'notification');
+                } else {
+                    showBanner('Nothing more to fetch...', 'notification');
+                }
+            }
+            console.log('fileInfo');
+            console.log(fileInfo);
+            fileDetails[groupName + ':' + fullPath] = fileInfo;
+        }
+        function fetchPage(groupName, fullPath, tail) {
+            console.log('fetchPage groupName' + groupName + 'fullPath ' + fullPath);
+            fetchFileData(groupName, fullPath, tail, true);
+        }
+        function addFile(groupName, fileName, fullPath) {
+            if (!fileDetails[groupName + ':' + fullPath]) {
+                fetchFileData(groupName, fullPath, false, false);
+            }
+            var selectedFilesContainer = document.getElementById('selected-files');
+            var multiSelCheckbox = document.getElementById('multi-sel');
+            var b = true;
+            if (isFileAlreadyAdded(fullPath)) {
+                var fileItem = document.getElementById(fullPath);
+                console.log('Going to clear ' + fullPath);
+                selectedFilesContainer.removeChild(fileItem);
+                b = false;
+            }
+            if (!multiSelCheckbox.checked) {
+                clearSelectedFiles(selectedFilesContainer);
+            }
+            if (b) {
+                var fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.id = fullPath;
+                var textBox = document.createElement('span');
+                textBox.textContent = fileName;
+                textBox.dataset.fullPath = fullPath;
+                textBox.dataset.groupName = groupName;
+                fileItem.appendChild(textBox);
+                var closeButton = document.createElement('button');
+                closeButton.textContent = 'x';
+                closeButton.onclick = function () {
+                    selectedFilesContainer.removeChild(fileItem);
+                    showLog();
+                };
+                fileItem.appendChild(closeButton);
+                selectedFilesContainer.appendChild(fileItem);
+            }
+            showLog();
+        }
+
+        function isFileAlreadyAdded(fullPath) {
+            var selectedFilesContainer = document.getElementById('selected-files');
+            var items = selectedFilesContainer.getElementsByClassName('file-item');
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].firstElementChild.dataset.fullPath === fullPath) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function clearSelectedFiles(selectedFilesContainer) {
+            while (selectedFilesContainer.firstChild) {
+                selectedFilesContainer.removeChild(selectedFilesContainer.firstChild);
+
+            }
+        }
+        function extractDateFromString(inputString) {
+            const dateRegex = /(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{3})?)/;
+            const match = inputString.match(dateRegex);
+            if (match) {
+                return match[1];
+            }
+            return null;
+        }
+
+        function shortenVariable(input) {
+            if (input) {
+                const parts = input.split('.');
+                if (parts.length >= 2) {
+                    const shortenedParts = parts.map((part, index) => (index === parts.length - 1) ? part : part[0]).join('.');
+                    return shortenedParts;
+                } else {
+                    return input;
+                }
+            }
+            return "";
+        }
+        function showBanner(msg, bannerClass) {
+            const banner = document.createElement('div');
+            banner.className = bannerClass + '-banner';
+            banner.textContent = msg;
+            document.body.appendChild(banner);
+            setTimeout(function () {
+                banner.style.opacity = 0;
+                setTimeout(function () {
+                    document.body.removeChild(banner);
+                }, 1000);
+            }, 3000);
+        }
+        function parseLog(groupName, fullPath, logData, tail, updateDisplay) {
+            console.log('parseLog File = ' + fullPath);
+            const logLines = logData.split('\n');
+            let jsonArray = [];
+            let currentLog = {};
+            let lastDate = null;
+            let isContinuation = false;
+            for (let i = 0; i < logLines.length; i++) {
+                const line = logLines[i];
+                var isJson = false;
+                var jsonObject = {}
+                try {
+                    jsonObject = JSON.parse(line);
+                    isJson = true;
+                } catch (error) {
+                    isJson = false;
+                }
+                if (isJson) {
+                    if (jsonObject.msg) {
+                        currentLog.m = jsonObject.msg;
+                    } else if (jsonObject.message) {
+                        currentLog.m = jsonObject.message;
+                    }
+                    if (jsonObject.ts) {
+                        currentLog.d = jsonObject.ts;
+                    } else if (jsonObject.timestamp) {
+                        currentLog.d = jsonObject.timestamp;
+                    }
+                    if (jsonObject.lvl) {
+                        currentLog.s = jsonObject.lvl;
+                    } else if (jsonObject.level) {
+                        currentLog.s = jsonObject.level;
+                    }
+                    if (jsonObject.nm) {
+                        currentLog.nm = shortenVariable(jsonObject.nm);
+                    } else if (jsonObject.loggerName) {
+                        currentLog.nm = shortenVariable(jsonObject.loggerName);
+                    }
+                    currentLog.ind1 = jsonObject.multiTripId;
+                    currentLog.ind2 = jsonObject.msgId;
+                    currentLog.st = jsonObject.stack_trace;
+                    currentLog.ln = jsonObject.ln;
+                    jsonArray.push(currentLog);
+                } else {
+                    if (line.startsWith('\tat ')
+                        || line.startsWith('Caused by: ')
+                        || (line.startsWith('\t... ') && line.endsWith('frames omitted'))
+                    ) {
+                        if (jsonArray.length > 0) {
+                            jsonArray[jsonArray.length - 1].m += '\n' + line;
+                        } else {
+                            currentLog.m = line;
+                            jsonArray.push(currentLog);
+                        }
+                    } else {
+                        const dateMatch = extractDateFromString(line);
+                        const severityMatch = line.match(/INFO|DEBUG|ERROR|FATAL|TRACE/i);
+                        if (dateMatch) {
+                            currentLog.d = dateMatch;
+                            lastDate = dateMatch;
+                            currentLog.m = line.replace(dateMatch, '').trim();
+                        } else if (lastDate) {
+                            currentLog.d = lastDate;
+                            currentLog.m = line.trim();
+                        } else {
+                            currentLog.m = line.trim();
+                        }
+                        if (severityMatch) {
+                            currentLog.s = severityMatch[0].toUpperCase();
+                            currentLog.m = currentLog.m.replace(new RegExp(severityMatch[0], 'i'), '').trim();
+                        }
+                        currentLog.m = replaceEmptyWithSpace(currentLog.m);
+                        if ((!dateMatch) && (!severityMatch)) {
+                            if (jsonArray.length > 0) {
+                                jsonArray[jsonArray.length - 1].m += '\n' + line;
+                            } else {
+                                currentLog.m = line;
+                                jsonArray.push(currentLog);
+                            }
+                        } else {
+                            jsonArray.push(currentLog);
+                        }
+                    }
+                }
+                currentLog = {};
+            }
+            if (updateDisplay) {
+                if (document.getElementById('view-raw').checked) {
+                    displayLogs(logData, '', tail);
+                } else {
+                    displayLogs(jsonArray, '', tail);
+                }
+            }
+            currJsonArray = fileData[groupName + ':' + fullPath];
+            currRawData = fileRawData[groupName + ':' + fullPath];
+            if (!currJsonArray) {
+                currJsonArray = [];
+            }
+            if (!currRawData) {
+                currRawData = '';
+            }
+            if (tail) {
+                jsonArray = currJsonArray.concat(jsonArray);
+                logData = currRawData + '\n' + logData;
+            } else {
+                jsonArray = jsonArray.concat(currJsonArray);
+                logData = logData + '\n' + currRawData;
+            }
+            console.log('jsonArray');
+            console.log(jsonArray);
+            console.log('logData');
+            console.log(logData);
+            fileData[groupName + ':' + fullPath] = jsonArray;
+            fileRawData[groupName + ':' + fullPath] = logData;
+        }
+        function fileClass(fileName, cssClass, addOrRemove) {
+            const fileElements = document.querySelectorAll('.file');
+            fileElements.forEach((fileElement) => {
+                if (fileElement.dataset.fullPath === fileName) {
+                    if (addOrRemove) {
+                        fileElement.classList.add(cssClass);
+                    } else {
+                        fileElement.classList.remove(cssClass);
+                    }
+                    return;
+                }
+            });
+        }
+        function replaceEmptyWithSpace(inputString) {
+            return inputString.replace(/\[\s*\]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function showFileStatus() {
+            console.log('showFileStatus');
+            const fileElements = document.querySelectorAll('.file');
+            fileElements.forEach((fileElement) => {
+                fileElement.classList.remove('opened-file');
+                fileElement.classList.remove('fetched-file');
+                if (fileRawData[fileElement.dataset.groupName + ':' + fileElement.dataset.fullPath]) {
+                    fileElement.classList.add('fetched-file');
+                }
+            });
+            var selectedFilesContainer = document.getElementById('selected-files');
+            var items = selectedFilesContainer.getElementsByClassName('file-item');
+            for (var fi = 0; fi < items.length; fi++) {
+                fileClass(items[fi].firstElementChild.dataset.fullPath, 'opened-file', true);
+            }
+        }
+        function displayLogs(jsonArray, fileName, tail) {
+            console.log('displayLogs.jsonArray');
+            console.log(jsonArray);
+            const logData = document.getElementById('log-data-table');
+            const logContent = document.createElement('tbody');
+            var selectedFilesContainer = document.getElementById('selected-files');
+            var items = selectedFilesContainer.getElementsByClassName('file-item');
+            const svrs = {};
+            if (document.getElementById('view-raw').checked) {
+                const row = document.createElement('pre');
+                row.innerHTML = jsonArray;
+                logContent.appendChild(row);
+            } else {
+                if (jsonArray) {
+                    for (let i = 0; i < jsonArray.length; i++) {
+                        o = jsonArray[i];
+                        const row = document.createElement('tr');
+                        row.classList.add('log-row');
+                        if (items.length > 1) {
+                            const fileNameDiv = document.createElement('td');
+                            fileNameDiv.classList.add('file-name-div');
+                            fileNameDiv.innerHTML = fileName;
+                            row.appendChild(fileNameDiv);
+                        }
+                        const ts = document.createElement('td');
+                        ts.classList.add('timestamp');
+                        ts.innerHTML = o.d;
+                        row.appendChild(ts);
+                        const sv = document.createElement('td');
+                        sv.textContent = o.s;
+                        sv.classList.add('severity');
+                        var svr = o.s;
+                        if (o.s) {
+                            svr = svr.toUpperCase();
+                            sv.classList.add(svr);
+                            svrs[svr] = true;
+                        }
+                        row.appendChild(sv);
+                        var msgStr = o.m;
+                        const tdmsg = document.createElement('td');
+                        if (o.nm) {
+                            const nm = document.createElement('span');
+                            nm.classList.add('className');
+                            nm.innerHTML = o.nm;
+                            tdmsg.appendChild(nm);
+                        }
+                        if (o.ln) {
+                            const nm = document.createElement('span');
+                            nm.classList.add('lineNumber');
+                            nm.innerHTML = o.ln;
+                            tdmsg.appendChild(nm);
+                        }
+                        if (o.ind1) {
+                            const nm = document.createElement('span');
+                            nm.classList.add('ind1');
+                            nm.innerHTML = o.ind1;
+                            nm.addEventListener('click', (event) => {
+                                callFilter(event);
+                            });
+                            tdmsg.appendChild(nm);
+                        }
+                        if (o.ind2) {
+                            const nm = document.createElement('span');
+                            nm.classList.add('ind2');
+                            nm.innerHTML = o.ind2;
+                            nm.addEventListener('click', (event) => {
+                                callFilter(event);
+                            });
+                            tdmsg.appendChild(nm);
+                        }
+                        if (/\n/.test(msgStr)) {
+                            const msg = document.createElement('pre');
+                            msg.classList.add('msg');
+                            msg.innerHTML = msgStr;
+                            tdmsg.appendChild(msg);
+                        } else {
+                            const msg = document.createElement('span');
+                            msg.classList.add('msg');
+                            msg.innerHTML = msgStr;
+                            tdmsg.appendChild(msg);
+                        }
+                        if (o.st) {
+                            const nm = document.createElement('pre');
+                            nm.classList.add('stackTrace');
+                            nm.innerHTML = o.st;
+                            tdmsg.appendChild(nm);
+                        }
+                        row.appendChild(tdmsg);
+                        logContent.appendChild(row);
+                    }
+                }
+            }
+            logContent.classList.add('log-highlight');
+            setTimeout(() => {
+                logContent.classList.remove('log-highlight');
+            }, 2000);
+            console.log('tail ' + tail);
+            if (tail) {
+                console.log('logData.appendChild');
+                logData.appendChild(logContent);
+            } else {
+                if (logData.firstChild) {
+                    console.log('firstChild');
+                    const headerRow = logData.querySelector('.log-row-header');
+                    if (headerRow) {
+                        logData.removeChild(headerRow);
+                    }
+                    logData.insertBefore(logContent, logData.firstChild);
+                    logData.insertBefore(headerRow, logData.firstChild);
+                } else {
+                    console.log('no firstChild');
+                    logData.appendChild(logContent);
+                }
+            }
+            const severityOptions = document.getElementById('severity-options');
+            for (const severityValue in svrs) {
+                if (!isItemAlreadyAdded(severityValue, severityOptions)) {
+                    const checkbox = document.createElement("input");
+                    checkbox.type = "checkbox";
+                    checkbox.value = severityValue;
+                    checkbox.checked = true;
+                    checkbox.addEventListener('change', function () {
+                        doFilter(checkbox.value, checkbox.checked);
+                    });
+                    const label = document.createElement("label");
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(severityValue));
+                    severityOptions.appendChild(label);
+                }
+            }
+        }
+        function isItemAlreadyAdded(text, severityOptions) {
+            const labels = severityOptions.getElementsByTagName("label");
+            for (let i = 0; i < labels.length; i++) {
+                if (labels[i].textContent.trim() === text) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        function addSortButtons(elem, className) {
+            const buttonSortAsc = document.createElement('div');
+            buttonSortAsc.classList.add('button-sort');
+            buttonSortAsc.innerHTML = '<i class="fa">&#xf0dc;</i>';
+            buttonSortAsc.addEventListener('click', (event) => {
+                sortTableByClass(className);
+            });
+            elem.appendChild(buttonSortAsc);
+        }
+
+        function showLog() {
+            const logData = document.getElementById('log-data');
+            const logHeader = document.getElementById('log-header');
+            const logFooter = document.getElementById('log-footer');
+            logData.innerHTML = '';
+            logHeader.innerHTML = '';
+            logFooter.innerHTML = '';
+            const logDataTable = document.createElement('table');
+            logDataTable.id = 'log-data-table';
+            const severityOptions = document.getElementById('severity-options');
+            severityOptions.innerHTML = '';
+            var selectedFilesContainer = document.getElementById('selected-files');
+            var items = selectedFilesContainer.getElementsByClassName('file-item');
+            const row = document.createElement('tr');
+            row.classList.add('log-row-header');
+            if (items.length > 1) {
+                const fileNameDiv = document.createElement('th');
+                addSortButtons(fileNameDiv, '.file-name-div');
+                row.appendChild(fileNameDiv);
+            }
+            const ts = document.createElement('th');
+            addSortButtons(ts, '.timestamp');
+            row.appendChild(ts);
+            const sv = document.createElement('th');
+            addSortButtons(sv, '.severity');
+            row.appendChild(sv);
+            const thmsg = document.createElement('th');
+            logDataTable.appendChild(row);
+            logData.appendChild(logDataTable);
+            for (var fi = 0; fi < items.length; fi++) {
+                fullPath = items[fi].firstElementChild.dataset.fullPath;
+                fileName = items[fi].firstElementChild.textContent;
+                groupName = items[fi].firstElementChild.dataset.groupName;
+                var fileInfo = fileDetails[groupName + ':' + fullPath];
+                if (items.length == 1 && fileInfo.firstLine > 1) {
+                    var headButton = document.createElement('button');
+                    headButton.textContent = 'fetch head';
+                    console.log('Fetch Head ' + groupName + ' fullPath ' + fullPath);
+                    headButton.onclick = function () {
+                        console.log('Click Fetch Head ' + groupName + ' fullPath ' + fullPath);
+                        fetchPage(groupName, fullPath, false);
+                    };
+                    thmsg.appendChild(headButton);
+                    var tailButton = document.createElement('button');
+                    tailButton.textContent = 'fetch tail';
+                    tailButton.onclick = function () {
+                        fetchPage(groupName, fullPath, true);
+                    };
+                    thmsg.appendChild(tailButton);
+                }
+                if (fi == 0) {
+                    row.appendChild(thmsg);
+                }
+                if (document.getElementById('view-raw').checked) {
+                    displayLogs(fileRawData[groupName + ':' + fullPath], fileName, true);
+                } else {
+                    displayLogs(fileData[groupName + ':' + fullPath], fileName, true);
+                }
+                if (items.length == 1) {
+                    var tailButton = document.createElement('button');
+                    tailButton.textContent = 'fetch tail';
+                    tailButton.onclick = function () {
+                        fetchPage(groupName, fullPath, true);
+                    };
+                    logFooter.appendChild(tailButton);
+                }
+            }
+            showFileStatus();
+        }
+        var ascending = true;
+        function sortTableByClass(classSelector) {
+            ascending = !ascending;
+            const table = document.getElementById('log-data-table');
+            const rows = Array.from(table.querySelectorAll('.log-row'));
+            const headerRow = table.querySelector('.log-row-header'); // Preserve the header row
+            const sortedRows = rows.sort((a, b) => {
+                const valueA = a.querySelector(classSelector).textContent;
+                const valueB = b.querySelector(classSelector).textContent;
+                if (ascending) {
+                    return valueA.localeCompare(valueB);
+                } else {
+                    return valueB.localeCompare(valueA);
+                }
+            });
+            while (table.firstChild) {
+                if (table.firstChild !== headerRow) {
+                    table.removeChild(table.firstChild);
+                } else {
+                    break;
+                }
+            }
+            sortedRows.forEach(row => table.appendChild(row));
+            table.insertBefore(headerRow, table.firstChild);
+        }
+        function doFilter(severity, checked) {
+            console.log(`Filtering severity: ${severity}, Checked: ${checked}`);
+            const rows = document.querySelectorAll('.log-row');
+            for (const row of rows) {
+                const sv = row.querySelector('.severity');
+                if (sv.textContent === severity) {
+                    if (checked) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            }
+        }
+        function doSearch() {
+            const searchInput = document.getElementById('search-box').value.trim().toLowerCase();
+            const rows = document.querySelectorAll('.log-row');
+
+            for (const row of rows) {
+                const className = row.querySelector('.className');
+                const ind1 = row.querySelector('.ind1');
+                const ind2 = row.querySelector('.ind2');
+                const msg = row.querySelector('.msg');
+                const stack = row.querySelector('.stackTrace');
+                const ts = row.querySelector('.timestamp');
+                if (
+                    (className && className.textContent.toLowerCase().includes(searchInput)) ||
+                    (ind1 && ind1.textContent.toLowerCase().includes(searchInput)) ||
+                    (ind2 && ind2.textContent.toLowerCase().includes(searchInput)) ||
+                    (msg && msg.textContent.toLowerCase().includes(searchInput)) ||
+                    (stack && stack.textContent.toLowerCase().includes(searchInput)) ||
+                    (ts && ts.textContent.toLowerCase().includes(searchInput))
+                ) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            }
+        }
+        function callFilter(event) {
+            const clickedElement = event.target;
+            const searchText = clickedElement.textContent;
+            console.log('search => ' + searchText);
+
+            const searchInput = document.getElementById('search-box');
+            searchInput.value = searchText.trim();
+            doSearch();
+        }
+        const logContent = document.getElementById('log-content');
+        function addKeyboardNavigation() {
+            console.log('addKeyboardNavigation');
+            const elements = hierarchyContainer.querySelectorAll('.file, .folder');
+            let selectedIndex = -1;
+            elements.forEach((element, index) => {
+                var type = element.classList.contains("folder") ? "folder" : "file";
+                element.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown') {
+                        selectedIndex = (selectedIndex + 1) % elements.length;
+                        elements[selectedIndex].focus();
+                    } else if (e.key === 'ArrowUp') {
+                        selectedIndex = (selectedIndex - 1 + elements.length) % elements.length;
+                        elements[selectedIndex].focus();
+                    } else if (e.key === ' ' || e.key === 'Enter' ||
+                        (type === 'folder' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft'))) {
+                        processClickAction(element);
+                    }
+                });
+            });
+            if (elements.length > 0) {
+                elements[0].focus();
+            }
+        }
+        function callAPI(uri) {
+            var xhr = new XMLHttpRequest();
+            var response = {
+                text: null,
+                headers: null
+            };
+            xhr.open('GET', uri, false);
+            xhr.setRequestHeader('Content-Type', 'text/plain');
+
+            xhr.onload = function () {
+                if (xhr.status === 200) {
+                    response.text = xhr.responseText.replace(/(\r\n|\n|\r){2,}/g, '\n').replace(/^(\r\n|\n|\r)+|(\r\n|\n|\r)+$/g, '');
+                    var headers = xhr.getAllResponseHeaders();
+                    console.log('headers ' + headers);
+                    var headerLines = headers.split('\n');
+                    var headersObject = {};
+                    headerLines.forEach(function (line) {
+                        line = line.trim();
+                        var parts = line.split(': ');
+                        if (parts.length === 2) {
+                            headersObject[parts[0]] = parts[1];
+                        }
+                    });
+                    response.headers = headersObject;
+                    console.log(uri);
+                    console.log(response.text);
+                    console.log(response.headers);
+                } else {
+                    console.log('Error: ' + xhr.status);
+                }
+            };
+            try {
+                xhr.send('');
+                return response;
+            } catch (e) {
+                console.log(e);
+                showBanner('Error in calling API ' + e, 'error');
+                return null;
+            }
+        }
+        function callAPIAsync(uri) {
+            return fetch(uri)
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.text();
+                });
+        }
+        async function fetchFilesAndCreateStructure(url, groupName) {
+            try {
+                console.log('fetchFilesAndCreateStructure' + groupName + '::' + url);
+                const filesResponse = await callAPIAsync(url);
+                const files = JSON.parse(filesResponse);
+                fileList[groupName] = files;
+                console.log('group= ' + groupName);
+                console.log(fileList[groupName]);
+                fileData = removeCache(groupName, fileData);
+                fileRawData = removeCache(groupName, fileRawData);
+                fileDetails = removeCache(groupName, fileDetails);
+                createFolderStructure(files, document.getElementById('group-' + groupName), '', groupName);
+                console.log('after createFolderStructure ' + groupName);
+            } catch (e) {
+                console.log('Error fetching files: ' + e);
+            }
+        }
+        function showOrHide(groupName) {
+            const hierarchyGroup = document.getElementById('group-' + groupName);
+            if (hierarchyGroup.style.display === 'none' || hierarchyGroup.style.display === '') {
+                hierarchyGroup.style.display = 'block';
+            } else {
+                hierarchyGroup.style.display = 'none';
+            }
+        }
+        function initUI() {
+            try {
+                uiprop = JSON.parse(callAPI('./api/logger-ui-prop').text);
+            } catch (error) {
+                console.log('Error ' + error);
+            }
+            console.log(uiprop);
+            if (uiprop) {
+                for (let i = 0; i < uiprop.length; i++) {
+                    o = uiprop[i];
+                    uiProp[o.groupName] = uiprop[i];
+                    url = o.fileListAPI;
+                    url = url.replace(':groupName', o.groupName);
+                    console.log('group= ' + o.groupName);
+                    const hierarchyDiv = document.createElement('div');
+                    const uiGroupRefresh = document.createElement('div');
+                    uiGroupRefresh.classList.add('button-sort');
+                    uiGroupRefresh.innerHTML = '<i class="fa">&#x21bb;</i>';
+                    (function (url, groupName) {
+                        uiGroupRefresh.addEventListener('click', () => {
+                            fetchFilesAndCreateStructure(url, groupName);
+                        });
+                    })(url, o.groupName);
+                    hierarchyDiv.appendChild(uiGroupRefresh);
+                    const uiGroup = document.createElement('div');
+                    uiGroup.innerText = o.groupName;
+                    uiGroup.classList.add('group-span');
+                    uiGroup.id = 'group-id-' + o.groupName;
+                    (function (groupName) {
+                        uiGroup.addEventListener('click', () => {
+                            showOrHide(groupName);
+                        });
+                    })(o.groupName);
+                    hierarchyDiv.appendChild(uiGroup);
+                    const hierarchyGroup = document.createElement('div');
+                    hierarchyGroup.id = 'group-' + o.groupName;
+                    hierarchyGroup.style.display = 'block';
+                    hierarchyDiv.appendChild(hierarchyGroup);
+                    hierarchyContainer.appendChild(hierarchyDiv);
+                    fetchFilesAndCreateStructure(url, o.groupName);
+                    console.log('after createFolderStructure ' + o.groupName);
+                }
+            }
+        }
+        initUI()
+        function removeCache(groupName, jsonData) {
+            console.log("came to remove cache" + groupName);
+            for (var key in jsonData) {
+                console.log("key" + key);
+                if (key.startsWith(groupName + ":")) {
+                    console.log("removing from cache " + key);
+                    delete jsonData[key];
+                }
+            }
+            return jsonData;
+        }
+        function createFolderStructure(jsonData, parent, currentPath, groupName) {
+            jsonData.sort();
+            var hierarchy = document.getElementById('group-' + groupName);
+            hierarchy.innerHTML = '';
+            const folders = {};
+            for (const path of jsonData) {
+                const isFolder = path.endsWith('/');
+                const parts = path.split('/').filter(part => part);
+                let currentFolder = folders;
+                for (let i = 0; i < parts.length; i++) {
+                    const part = parts[i];
+                    if (i === parts.length - 1 && isFolder) {
+                        if (!currentFolder[part]) {
+                            currentFolder[part] = {};
+                        }
+                    } else if (!currentFolder[part]) {
+                        currentFolder[part] = i === parts.length - 1 ? "fa-file" : {};
+                    }
+                    currentFolder = currentFolder[part];
+                }
+            }
+            function createHierarchy(parentElement, folderData, currentPath, groupName) {
+                for (const folderName in folderData) {
+                    if (folderData[folderName] === "fa-file") {
+                        const fileElement = document.createElement('span');
+                        fileElement.className = 'file fa fa-file';
+                        fileElement.innerText = folderName;
+                        const fullPath = currentPath + "/" + folderName;
+                        fileElement.dataset.fullPath = fullPath;
+                        fileElement.dataset.groupName = groupName;
+                        fileElement.id = groupName + ':' + fullPath;
+                        console.log("fullPath " + fullPath + " group " + groupName);
+                        fileElement.style.margin = '0';
+                        parentElement.appendChild(fileElement);
+                    } else {
+                        if (Object.keys(folderData[folderName]).length > 0) {
+                            const folderElement = document.createElement('div');
+                            folderElement.className = 'foldercontainer';
+                            const folderIcon = document.createElement('span');
+                            folderIcon.className = 'folder fa fa-folder-o';
+                            folderIcon.innerText = folderName;
+                            folderIcon.dataset.isexpanded = 'true';
+                            folderElement.appendChild(folderIcon);
+                            parentElement.appendChild(folderElement);
+                            createHierarchy(folderElement, folderData[folderName], currentPath + "/" + folderName, groupName);
+                        }
+                    }
+                }
+            }
+            createHierarchy(parent, folders, currentPath, groupName);
+            addKeyboardNavigation();
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            const severityTrigger = document.querySelector('.severity-trigger');
+            const severityOptions = document.querySelector('.severity-options');
+            severityTrigger.addEventListener('click', function () {
+                severityOptions.style.display = severityOptions.style.display === 'block' ? 'none' : 'block';
+            });
+            document.addEventListener('click', function (event) {
+                if (!severityTrigger.contains(event.target) && !severityOptions.contains(event.target)) {
+                    severityOptions.style.display = 'none';
+                }
+            });
+        });
+        function setTabIndex() {
+            console.log('setTabIndex');
+            const elements = hierarchyContainer.querySelectorAll('.file, .folder');
+            elements.forEach(element => {
+                element.tabIndex = 0;
+            });
+            showFileStatus();
+        }
+        function saveLogDataToFile() {
+            const logData = document.getElementById('log-data');
+            const viewRawChecked = document.getElementById('view-raw').checked;
+            let logContent = '';
+            if (viewRawChecked) {
+                logContent = logData.textContent;
+            } else {
+                const logRows = logData.querySelectorAll('.log-row');
+                logRows.forEach(row => {
+                    const logRowItems = row.querySelectorAll('td');
+                    let rowContent = '';
+                    logRowItems.forEach((item, index) => {
+                        rowContent += item.textContent;
+                        if (index < logRowItems.length - 1) {
+                            rowContent += ' ';
+                        }
+                    });
+                    logContent += rowContent + '\n';
+                });
+            }
+            const blob = new Blob([logContent], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'log.txt';
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+        setTabIndex();
+        function filterHierarchy(searchTerm) {
+            console.log('Going to filter ' + searchTerm);
+            if (uiProp) {
+                console.log('uiProp ');
+                console.log(uiProp);
+                for (var key in uiProp) {
+                    if (uiProp.hasOwnProperty(key)) {
+                        console.log("Key: " + key);
+                        console.log("Value: ", uiProp[key]);
+                        o = uiProp[key];
+                        var files = fileList[o.groupName];
+                        if (files) {
+                            createFolderStructure
+                                (files.filter(item => item.includes(searchTerm)),
+                                    document.getElementById('group-' + o.groupName), '', o.groupName);
+                        }
+                    }
+                }
+            }
+        }
+        const filterBox = document.getElementById('filter-box');
+        filterBox.addEventListener('input', function () {
+            const searchTerm = this.value.trim();
+            filterHierarchy(searchTerm);
+            setTabIndex();
+        });
+
+        document.getElementById('view-raw').addEventListener('change', function () {
+            showLog();
+        });
+
+        document.getElementById('search-box').addEventListener('keyup', function (event) {
+            if (event.key === 'Enter') {
+                doSearch();
+            }
+        });
+
+        document.getElementById('search-button').addEventListener('click', function () {
+            doSearch();
+        });
+        document.getElementById('search-clear-button').addEventListener('click', function () {
+            document.getElementById('search-box').value = '';
+            doSearch();
+        });
+        document.getElementById('save-button').addEventListener('click', function () {
+            saveLogDataToFile();
+        });
+
+        var sidebar = document.getElementById('sidebar');
+        var dragBar = document.getElementById('drag-bar');
+        var isDragging = false;
+
+        dragBar.addEventListener('mousedown', function (e) {
+            isDragging = true;
+            const initialX = e.clientX;
+            const initialWidth = sidebar.offsetWidth;
+
+            document.onmousemove = function (e) {
+                if (isDragging) {
+                    const newWidth = initialWidth + (e.clientX - initialX);
+                    sidebar.style.width = newWidth + 'px';
+                }
+            };
+
+            document.onmouseup = function () {
+                isDragging = false;
+                document.onmousemove = null;
+                document.onmouseup = null;
+            };
+        });
+
+        const hamburgerIcon = document.getElementById('hamburger-icon');
+const dropdown = document.getElementById('dropdown');
+
+hamburgerIcon.addEventListener('click', function (event) {
+    event.stopPropagation();
+    //dropdown.style.display = 'block';
+    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+});
+
+document.addEventListener('click', function (event) {
+    dropdown.style.display = 'none';
+});
+
+function expandSideBar(option) {
+    console.log('Selected option: ' + option);
+    expandMode=option;
+    adjustSideBarSize();
+}
+
+    </script>
+</body>
+</html>

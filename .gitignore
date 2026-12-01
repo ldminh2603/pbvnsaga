@@ -1,0 +1,20 @@
+# Maven build output and local runtime output
+target/
+log/
+*.log
+
+# Local/editor metadata
+.idea/
+.vscode/
+*.iml
+
+# Local integration configuration and credentials
+src/main/resources/kafkaProp.properties
+application-local*.yaml
+
+# Generated from the original WAR; do not commit its embedded configuration
+lib/*.jar
+docs/*.jpg
+
+# Decompiled vendor source
+decompiled-src/

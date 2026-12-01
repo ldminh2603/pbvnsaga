@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Saga Seeds</title>
+  <link rel="icon" href="./img/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="./theme/all.min.css">
+  <script src="./static.js"></script>
+  <script src="./libs/markdown-it.min.js"></script>
+  <script src="./saga.js"></script>
+  <style>
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      background-color: #000000;
+      color: #fff;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      padding: 10px 10px 10px 10px;
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: #333;
+      color: #fff;
+      z-index: 9999;
+      font-size: smaller;
+    }
+
+    .footer a {
+      color: white;
+    }
+
+    .logo {
+      height: 20px;
+    }
+
+    body {
+      background-color: #26303a;
+      color: #ecf0f1;
+      font-family: 'Arial', sans-serif;
+      overflow-y: hidden;
+    }
+
+    .content-wrapper {
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .index {
+      width: 250px;
+      background-color: #28323d;
+      padding: 20px;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+      z-index: 1;
+      overflow-y: auto;
+      /*display: none;*/
+    }
+
+    .content {
+      margin: 50px 20px 20px 20px;
+      padding: 20px;
+      background-color: #34495e;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      transition: margin-left 0.3s;
+      max-height: calc(100vh - 70px);
+      overflow-y: auto;
+      flex-grow: 1;
+    }
+
+    .index-visible .content {
+      margin-left: 300px;
+    }
+    .index h3 {
+      color: #ecf0f1;
+    }
+
+    .index ul {
+      list-style-type: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .index li {
+      margin-bottom: 10px;
+    }
+
+    .close-index {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 20px;
+      color: #ecf0f1;
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    a {
+      color: #499fd8;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div onclick="toggleIndex()">
+      <img class="logo" alt="" src="./img/hamburger.png">
+    </div>
+    <div>
+      <a href="index.html" style="color: white;"><i class="fas fa-home"></i></a>
+    </div>
+    <img alt="" class="logo" src="./img/oracle-logo.png">Saga
+    &nbsp;
+    <span id="saga-version"></span>
+  </div>
+  <div class="content-wrapper">
+    <div id="index" class="index">
+      <br><br><br><br><br>
+      <button id="closeIndex" class="close-index" onclick="toggleIndex()">×</button>
+      <ul id="tableIndexList"></ul>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+  <div class="footer">
+    <p>
+      <a href="http://www.oracle.com/us/corporate/index.html#menu-about"> About Oracle</a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/corporate/contact/index.html">Contact Us </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/index.html"> Legal Notices </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/terms/index.html"> Terms Of Use </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/privacy/index.html"> Your Privacy Rights </a>
+      &nbsp; | &nbsp;
+      Copyright © 2024 Oracle and/or its affiliates All rights reserved.
+    </p>
+  </div>
+  <script>
+    appInfo = fetchMeta('/api/appInfo');
+    document.getElementById("saga-version").innerText = appInfo.applicationVersion;
+    markdownContent = getAPI('/api/relnotes');
+
+    function toggleIndex() {
+      var indexDiv = document.getElementById('index');
+      indexDiv.style.display = (indexDiv.style.display === 'none') ? 'block' : 'none';
+    }
+
+    function generateIndexAndContent() {
+      var indexList = document.getElementById('tableIndexList');
+      var md = window.markdownit();
+      var htmlContent = md.render(markdownContent);
+      document.getElementById('content').innerHTML = htmlContent;
+      var headings = document.querySelectorAll('#content h2');
+      headings.forEach(function (heading) {
+        var listItem = document.createElement('li');
+        var link = document.createElement('a');
+        var id = heading.textContent.replace(/\s+/g, '-');
+        heading.setAttribute('id', id);
+        link.textContent = heading.textContent;
+        link.href = '#' + id;
+        listItem.appendChild(link);
+        indexList.appendChild(listItem);
+      });
+    }
+    window.onload = generateIndexAndContent;
+  </script>
+</body>
+</html>

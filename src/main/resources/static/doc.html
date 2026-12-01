@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <title>Saga Seeds</title>
+  <link rel="icon" href="./img/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="./theme/all.min.css">
+  <script src="./static.js"></script>
+  <script src="./saga.js"></script>
+  <style>
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 20px;
+      background-color: #000000;
+      color: #fff;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      padding: 10px 10px 10px 10px;
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background-color: #333;
+      color: #fff;
+      z-index: 9999;
+      font-size: smaller;
+    }
+
+    .footer a {
+      color: white;
+    }
+
+    .logo {
+      height: 20px;
+    }
+
+    body {
+      background-color: #26303a;
+      color: #ecf0f1;
+      font-family: 'Arial', sans-serif;
+      overflow-y: hidden;
+    }
+
+    .content {
+      margin: 50px 20px 20px 20px;
+      padding: 20px;
+      background-color: #34495e;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      transition: margin-left 0.3s;
+      max-height: calc(100vh - 70px);
+      overflow-y: auto;
+    }
+
+    .index-visible .content {
+      margin-left: 300px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th,
+    td {
+      padding: 10px;
+      text-align: left;
+      border-bottom: 1px solid #95a5a6;
+    }
+
+    th {
+      background-color: #2c3e50;
+      color: #ecf0f1;
+    }
+
+    td {
+      background-color: #34495e;
+    }
+
+    .fixed-width-table th:nth-child(1),
+    .fixed-width-table td:nth-child(1) {
+      width: 15%;
+    }
+
+    .fixed-width-table th:nth-child(2),
+    .fixed-width-table td:nth-child(2) {
+      width: 15%;
+    }
+
+    .fixed-width-table th:nth-child(3),
+    .fixed-width-table td:nth-child(3) {
+      width: 40%;
+    }
+
+    .fixed-width-table th:nth-child(4),
+    .fixed-width-table td:nth-child(4) {
+      width: 15%;
+    }
+
+    .fixed-width-table th:nth-child(5),
+    .fixed-width-table td:nth-child(5) {
+      width: 15%;
+    }
+
+    a {
+      color: #499fd8;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .table-wrapper {
+      background-color: #2c3e50;
+      border: 2px solid #5f666a;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 20px;
+    }
+
+    .index {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 250px;
+      height: 100%;
+      background-color: #28323d;
+      padding: 20px;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+      z-index: 1;
+      overflow-y: auto;
+    }
+
+    .index h3 {
+      color: #ecf0f1;
+    }
+
+    .index ul {
+      list-style-type: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .index li {
+      margin-bottom: 10px;
+    }
+
+    .close-index {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 20px;
+      color: #ecf0f1;
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    .content-wrapper {
+      margin-top: 30px;
+      overflow: hidden;
+    }
+  code {
+    font-family: 'Courier New', monospace;
+    background-color: #2d2d2d;
+    padding: 0.5em;
+    border-radius: 5px;
+    display: block;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div onclick="toggleIndex()">
+      <img class="logo" alt="" src="./img/hamburger.png">
+    </div>
+    <div>
+      <a href="index.html" style="color: white;"><i class="fas fa-home"></i></a>
+    </div>
+    <img alt="" class="logo" src="./img/oracle-logo.png">Saga
+    &nbsp;
+    <span id="saga-version"></span>
+  </div>
+  <div class="content-wrapper">
+    <div id="index" class="index">
+      <br>
+      <button id="closeIndex" class="close-index" onclick="toggleIndex()">×</button>
+      <h3>Index</h3>
+      <ul id="tableIndexList"></ul>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+  <div class="footer">
+    <p>
+      <a href="http://www.oracle.com/us/corporate/index.html#menu-about"> About Oracle</a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/corporate/contact/index.html">Contact Us </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/index.html"> Legal Notices </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/terms/index.html"> Terms Of Use </a>
+      &nbsp; | &nbsp;
+      <a href="http://www.oracle.com/us/legal/privacy/index.html"> Your Privacy Rights </a>
+      &nbsp; | &nbsp;
+      Copyright © 2024 Oracle and/or its affiliates All rights reserved.
+    </p>
+  </div>
+  <script>
+    meta_general = fetchMeta('/api/meta/application/all');
+    meta_msgs = fetchMeta('/api/meta/messages/all');
+    meta_listeners = fetchMeta('/api/meta/listeners/all');
+    meta_transport = fetchMeta('/api/meta/transport/all');
+    meta_connection = fetchMeta('/api/meta/connection/all');
+    appInfo=fetchMeta('/api/appInfo');
+    document.getElementById("saga-version").innerText=appInfo.applicationVersion;
+
+    if (!meta_general) {
+      meta_general = meta_general_static;
+    }
+    if (!meta_msgs) {
+      meta_msgs = meta_msgs_static;
+    }
+    if (!meta_listeners) {
+      meta_listeners = meta_listeners_static;
+    }
+    if (!meta_transport) {
+      meta_transport = meta_transport_static;
+    }
+    if (!meta_connection) {
+      meta_connection = meta_connection_static;
+    }
+
+    var tableIndexList = document.getElementById("tableIndexList");
+    var contentDiv = document.getElementById("content");
+    toggleIndex();
+    generateIntro();
+    console.log('generate Doc');
+    generateDoc(meta_general, 'General Properties', 'In the "General Properties" section of the configuration, fundamental configuration settings are specified to establish a foundational framework for the application. This topmost section serves as a container, encapsulating various sub-sections that govern different aspects of the application');
+    generateDoc(meta_transport, 'EndPoints', 'The "Endpoints" act as sources and destinations for the Event Mediator. Each endpoint is characterized by an "Endpoint Name" and a specified "Transport Type" that delineates the nature of the endpoint. The application supports a diverse set of transport types. Endpoints facilitate integration via various communication channels and leverage the event mediation capabilities of the application');
+    generateDoc(meta_connection, 'Connections', 'Crucial credentials and network connectivity parameters are defined to establish connections with endpoints. This section plays a pivotal role in configuring the necessary details for each endpoint. Connection properties are based on the transport type for achieving adaptable communication infrastructure within the application.');
+    generateDoc(meta_listeners, 'Listeners', 'The Listeners configuration enumerates the specific endpoints where the Event Mediator actively listens for incoming messages. This crucial section identifies the designated points of entry for events within the application. Upon the arrival of an event at these listener endpoints, the Event Mediator engages in dynamic routing, executing actions based on the pre-defined configuration essentially, orchestrating the behavior of the application in response to incoming events and ensuring seamless communication through routing mechanism.');
+    generateDoc(meta_msgs, 'Messages', 'The configuration for messages or payloads within the Event Mediator application. This section establishes the routing logic for each message, specifying the endpoint to which the payload must be forwarded. By enumerating the specific endpoint(s) for message forwarding, the Event Mediator, upon receiving a message—whether from Listeners or in response to requests—intercepts the message code and dynamically determines the target endpoint for forwarding.');
+
+    function addIndex(heading, idx) {
+      tableIndexList.innerHTML += `<li><a href="#${idx}">${heading}</a></li>`;
+    }
+    function addChapter(heading, chapterText) {
+      idx = heading.toLowerCase().replace(/[^\w]+/g, '-');
+      contentDiv.innerHTML += `<div id="${idx}"> <h1>${heading}</h1> <p> ${chapterText} </p></div>`
+      addIndex(heading, idx);
+    }
+
+    function generateIntro() {
+      generateInfo();
+
+      var dependenciesHtml=`<div class="table-wrapper"><table><tr><th>artifactId</th><th>groupId</th><th>version</th></tr>`;
+        if (appInfo.dependencies && appInfo.dependencies.length > 0) {
+        appInfo.dependencies.forEach(function (item) {
+        dependenciesHtml += `<tr><td>${item.artifactId}</td><td>${item.groupId}</td><td>${item.version}</td></tr>`  
+    })
+  } ;
+
+      addChapter("INTRODUCTION", `The SAGA Event Mediator, a custom utility built on the Spring Boot framework, stands as a solution for unlocking the potential of event-driven architecture within our systems. This utility seamlessly "listens" to an array of endpoints, including Oracle TEQ, Kafka Topics, JMS, HTTP listeners, MQ, File watchers, and JOB types, and adapts across diverse communication protocols. 
+  <br><br>
+  By capturing and "forwarding" payloads received from these listeners to configurable endpoints, the Event Mediator enables the establishment of dynamic communication pathways. The flexibility extends further as responses from these endpoints can be directed to subsequent endpoints, creating a chain of events and facilitating the "Orchestration-based SAGA pattern."
+  <br><br>
+  The below diagram gives a representation of the dynamic flow of events, showing how the utility listens to diverse endpoints, captures payloads, and orchestrates their forwarding to configurable endpoints
+  <br><br>
+  <img src="./img/flow.png">
+  <br><br>
+  SAGA Event Mediator serves as a facilitator, ensuring the smooth flow of events; however, the individual endpoints must autonomously execute their designated tasks, whether it be event publication or responding to service calls.
+  The SAGA Event Mediator thus acts as a key enabler, empowering systems with the agility and efficiency required for event-driven capability with its config driven architecture.`);
+
+      addChapter("USE CASES", `This utility finds application in a different integration patterns, offering solutions to common use-cases such as 
+  <ul>
+    <li> Publishing database events to Kafka topics </li>
+    <li> Forwarding Kafka messages to database procedures or REST endpoints </li>
+    <li> Replicating data between databases without direct links </li>
+    </li> Triggering REST endpoint calls based on database events </li>
+    <li> Achieving interoperability between Oracle DB queues (TEQ, formerly AQ) and JMS queues </li>
+    <li> Implementing asynchronous event handlers for tasks like sending alert notifications </li>
+    <li> Integrations for Co-existence scenarios </li>
+  </ul>`);
+
+      addChapter("ARCHITECTURE", `
+The system architecture depicted in the below diagram, shows a modular application design. Each module plays its respective role in ensuring efficient event-driven orchestration and seamless communication within the system.
+<br><br>
+<img src="./img/architecture.png">
+<br><br>
+<ul>
+  <li><b> Event Listener Module: </b> <br><br>
+The Event Listener module serves as the gateway to the external environment, by listening to various protocols as configured. This module acts as the entry point for incoming events, capturing payloads from endpoints such as Oracle TEQ, Kafka Topics, JMS, HTTP listeners, MQ, File watchers.
+
+<br><br></li><li> <b> Transport Handler Module: </b> <br><br>
+Responsible for managing the different transport protocols, the Transport Handler module takes charge of sending messages to specified endpoints. This ensures a streamlined and protocol-specific delivery mechanism, catering to the diverse communication channels supported by the SAGA application.
+
+<br><br></li><li> <b> Event Orchestration Module:</b> <br><br>
+At the heart of the SAGA application lies the Event Orchestration Module, comprising essential components such as the Event Handler, Async Handler, Routing Services, Transport Handler, Retry Logic, and Event Logger. This central module orchestrates the flow of events, dynamically routing payloads, handling asynchronous tasks, managing event retries, and logging crucial information to ensure a coherent and efficient event-driven architecture.
+
+<br><br></li><li> <b> Common Utils Module: </b> <br><br>
+The Common Utils Module encapsulates fundamental components that contribute to the overall system management. This module includes the UI layer, API layer, logging & monitoring services, security layer, configuration service, connection pools, and other common infrastructure elements. These utilities collectively enhance the application's usability, security, and maintainability.
+
+<br><br></li><li> <b> External Libraries: </b> <br><br>
+The application leverages standard third-party libraries to facilitate seamless protocol communication. These external libraries enhance the reliability and efficiency of the system by providing well-established protocols for interaction, ensuring compatibility and adherence to industry standards.
+<br><br>
+${dependenciesHtml}
+
+</li></ul>
+`);
+
+
+addChapter("DEPLOYMENT", `
+
+The deployment of the SAGA application offers flexibility across various environments, supporting standalone setups, web servers like Tomcat or WebLogic, container technologies such as Docker, and orchestration on Kubernetes. This chapter provides insights into each deployment option and outlines the necessary steps.
+
+<ul>
+<li> <b> Standalone Deployment: </b></li><br><br>
+For standalone deployment, ensure JDK 8, 11, or 17 is installed. The application artifact, generated as a WAR file, can be executed using the following command:
+<br><br><pre><code>
+
+java -Dserver.servlet.contextPath=/saga \\
+  -DSAGA_ENV_PROPS=/path/to/conf/env.props \\
+  -jar target/OracleBankingSaga-x.x.x.war \\
+  --spring.config.location=file:///path/to/conf/application.yaml
+
+</code></pre><br><br>
+
+Explanation of arguments:
+<ul>
+  <li> -Dserver.servlet.contextPath: Sets the context path for the embedded server.
+  </li><li> -jar: Executes a Java application bundled in a standalone JAR.
+  </li><li>-DSAGA_ENV_PROPS: Specifies the path to the environment properties file.
+  </li><li>--spring.config.location: Full path to the application.yaml
+  </li>
+</ul>
+</li><br><br><li> <b> Deploy on WebLogic:  </b></li><br><br>
+Deploying on WebLogic involves treating the WAR file as a standard web application. After deployment, ensure the status is 'ACTIVE,' and health is 'OK.'
+<br><br>
+<img alt="" src="./img/wls-deploy.png">
+<br>
+The startup arguments need to be provided to WebLogic at the Server->Configuration->Server Start page.
+<br><br>
+<img alt="" src="./img/wls-server-start.png">
+<br>
+</li><br><br><li> <b> Deploy in Docker Container:  </b></li><br><br>
+Below Dockerfile can be used to build container image
+<br><br><pre><code>
+
+FROM container-registry.oracle.com/java/serverjre:8u311-oraclelinux8
+COPY OracleBankingSaga-x.x.x.jar /OracleBankingSaga-x.x.x.jar
+ENTRYPOINT ["sh","-c", "java -jar $JAVA_OPTIONS /OracleBankingSaga-x.x.x.jar"]
+
+</code></pre><br><br>
+
+The Docker build command is:
+<br><br>
+<pre><code>
+
+docker build -t saga:x.x.x -f Dockerfile .
+
+</code></pre><br><br>
+
+The Docker run command:
+
+<br><br><pre><code>
+
+docker run -p 8080:8080 -v /path/to/conf:/conf saga:x.x.x
+
+</code></pre>
+
+</li><br><br><li> <b> Deploy on Kubernetes: </b></li><br><br>
+Sample manifest file can be used to deploy the SAGA application on Kubernetes. Ensure the Docker image is available in the Kubernetes environment, and the YAML manifest specifies the required configurations.
+<br><br><pre><code>
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: saga-application
+  namespace: saga
+spec:
+  ports:
+  - name: http
+    port: 8081
+    nodePort: 31027
+    targetPort: http
+  selector:
+    app: saga-application
+  type: NodePort
+
+---
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: saga-application
+  namespace: saga
+spec:
+  replicas: 1 
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: saga-application
+  template:
+    metadata:
+      annotations:
+        version: v1.0
+      labels:
+        app: saga-application
+      name: saga-application
+      namespace: saga
+    spec:
+      volumes:
+        - name: saga-application-yaml
+          configMap:
+            name: saga-application-yaml 
+      containers:
+        - image: "826073676315.dkr.ecr.ap-southeast-1.amazonaws.com/saga:1.1"
+          imagePullPolicy: Always
+          name: saga-application
+          env:
+          - name: JAVA_OPTIONS
+            value: "-Doracle.jms.minSleepTime=1000 -Doracle.jms.maxSleepTime=2000"
+          envFrom:
+            - secretRef:
+                name: saga-application         
+          volumeMounts:
+            - name: saga-application-yaml
+              mountPath: /config
+          resources:
+            limits:
+              cpu: 2
+              memory: 4096Mi
+            requests:
+              cpu: 1
+              memory: 2048Mi
+
+          ports:
+            - containerPort: 8081
+              name: http
+
+</code></pre><br>
+
+</li></ul>`);
+
+
+      addChapter("CONFIGURATION", `
+
+The SAGA application relies on a comprehensive and flexible configuration system to tailor its behavior to specific requirements. All configuration aspects are managed through an application YAML file, providing a centralized and structured approach. Users can leverage the user-friendly SAGA UI, a graphical configuration tool designed for ease of use. Although not recommended, manual creation of the application YAML file is possible, granting users an alternative means of configuring the system.
+<br><br>
+Sensitive properties within the configuration, such as credentials, can be encrypted using Jasypt algorithms. The SAGA UI offers a straightforward option to perform this encryption seamlessly, ensuring the security of sensitive information.
+
+<br>
+<b>Application YAML Sections:</b>
+
+The application YAML file is organized into five distinct sections, each serving a specific purpose in defining the behavior of the SAGA application:
+<ul>
+    <li><b>General Properties:</b><br><br>
+    This section encompasses foundational settings that establish the baseline configuration for the entire application.
+
+    <br><br><li><b>EndPoints Configuration:</b><br><br> Here, the configuration specifies details related to different transport protocols, ensuring seamless communication with various endpoints.
+
+    <br><br><li><b>Connections Configuration:</b><br><br> In this section, users define the credentials and network connectivity parameters required to establish connections with specific endpoints.
+
+    <br><br><li><b>Messages Configuration:</b><br><br> Configuration related to message handling, including where messages must be forwarded and the specific criteria for routing, is detailed in this section.
+
+    <br><br><li><b>Listeners Configuration: </b><br><br> The configuration of endpoints where the Event Mediator actively listens for incoming messages is specified here. It dictates the points of entry for events within the application.
+</li></ul><br><br>
+Subsequent chapters will delve into the details of each of these sections, providing comprehensive insights into the configurable properties that shape the behavior of the SAGA application.
+`);
+
+    }
+
+    function generateInfo(){
+      var genInfoHtml=`<div class="table-wrapper"><table>`;
+      for (const [propertyName, propertyValue] of Object.entries(appInfo)) {
+        if (propertyName=="dependencies") {
+          continue;
+        }
+        genInfoHtml += `<tr><td>${propertyName}</td><td>${propertyValue}</td></tr>`
+      }
+      genInfoHtml += "</table></div>"
+      addChapter("GENERAL INFORMATION",genInfoHtml);
+    }
+
+    function generateDoc(jsonData, heading, headingDoc) {
+      addIndex(`Section : ${heading}`, `${heading}-section`);
+      contentDiv.innerHTML += `<div id="${heading}-section"> <h1>${heading}</h1> <p> ${headingDoc} </p><br>` + createTable(jsonData, heading, 0);
+
+
+      function createTable(data, title, lvl) {
+        var dots = '.'.repeat(lvl);
+        var mainTableHtml = `<div class="table-wrapper" id="${title}-table"> <h2>${dots}${title}</h2><table class="fixed-width-table"><thead><tr><th>Property</th><th>Type</th><th>Description</th><th>LOV</th><th>Default Value</th></tr></thead><tbody class="fixed-width-table">`;
+        addIndex(`${dots}${title}`, `${title}-table`);
+
+        var subObjectHtml = '';
+        data.obj.forEach(function (item) {
+          var className = item.class.split('.').pop();
+          if (item.class === "java.util.List") {
+            className = `${item.name}`;
+            mainTableHtml += `<tr><td>${item.name}</td><td>List [<a href="#${item.name}-table" class="sub-object-link">${className}</a>]</td><td>${item.doc}</td><td>${Array.isArray(item.lov) ? item.lov.join(', ') : (item.lov || '')}</td><td>${item.defaultValue || ''}</td></tr>`;
+          } else {
+            mainTableHtml += `<tr><td>${item.name}</td><td>${item.obj ? `<a href="#${item.name}-table" class="sub-object-link">${className}</a>` : className}</td><td>${item.doc}</td><td>${Array.isArray(item.lov) ? item.lov.join(', ') : (item.lov || '')}</td><td>${item.defaultValue || ''}</td></tr>`;
+          }
+          if (item.obj) {
+            lvl1 = lvl + 1;
+            subObjectHtml += `<div id="${item.name}-table">${createTable(item, `${item.name}`, lvl1)}</div>`;
+          }
+        });
+        mainTableHtml += `</tbody></table></div>`;
+        return mainTableHtml + subObjectHtml;
+      }
+    }
+    function toggleIndex() {
+      var indexDiv = document.getElementById("index");
+      var body = document.body;
+      indexDiv.style.display = (indexDiv.style.display === "none" || indexDiv.style.display === "") ? "block" : "none";
+      body.classList.toggle("index-visible", indexDiv.style.display === "block");
+    }
+
+  </script>
+</body>
+
+</html>

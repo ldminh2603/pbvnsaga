@@ -1,0 +1,281 @@
+server:
+  port: 8082
+application:
+  name: "oracle-banking-saga-v5-1-4"
+  retryThreadSleep: 1000
+  retryCount: 60
+  asycThreadsEnabled: true
+  asycThreadPoolSize: 5
+  asycThreadPoolMaxSize: 5
+  asycThreadQueuelSize: 5
+  apiAuthUser: "saga"
+  apiAuthPassword: "saga"
+jasypt:
+  encryptor:
+    password: "g1QFc2W1DA2n3c30530q1C0v0R6dCA"
+    algorithm: "PBEWITHHMACSHA512ANDAES_256"
+    keyObtentionIterations: 1000
+    saltGeneratorClassName: "org.jasypt.salt.RandomSaltGenerator"
+    ivGeneratorClassName: "org.jasypt.iv.RandomIvGenerator"
+    stringOutputType: "base64"
+logger:
+  appenders:
+    stdout: true
+    stdoutColour: false
+    logFile: true
+    jsonFile: false
+    logStash: false
+  properties:
+    level: "info"
+    logFilePath: "F:/MayAo/Project/SAGA/log"
+  ui:
+    - groupName: "saga-logs"
+system-properties:
+  sysPropList:
+    - sysPropName: "oracle.jms.minSleepTime"
+      sysPropValue: 1000
+    - sysPropName: "oracle.jms.maxSleepTime"
+      sysPropValue: 4000
+transports:
+  endPoints:
+    - endPointName: "dbProcEP"
+      transport: "oracle"
+      authCredialName: "db_cred"
+      oracleEndPoint:
+        statement: "begin :output := fn_process(:input,:headers,:outputheaders); end;"
+      msgCodeIdentifier:
+        identifier: "header"
+        identifierTag: "msgCode"
+    - endPointName: "jmsQueue"
+      transport: "jms"
+      jmsEndPoint:
+        queueName: "jms/TestJMSQueue1"
+    - endPointName: "mqPutEP"
+      transport: "mq"
+      mqEndPoint:
+        queueName: "queue:///DEV.QUEUE.1"
+      authCredialName: "ibmmq_cred"
+    - endPointName: "sagaLoggerEP"
+      transport: "oracle"
+      authCredialName: "db_cred"
+      oracleEndPoint:
+        statement: "begin pr_saga_log(:input); end;"
+      AdditionalProperties:
+        runAsync: true
+    - endPointName: "fileWrterEP"
+      transport: "file"
+      fileEndPoint:
+        fileName: "/Users/RVIJAYAN/Downloads/tmp/a.txt"
+        wipDirectory: "/Users/RVIJAYAN/Downloads/tmp2/"
+        fileContent: "oracle"
+        file-write-mode: "append"
+        statement: >-
+          select :fileName || (sysdate+level) from dual connect by level <
+          10
+      authCredialName: "db_cred"
+    - endPointName: "restAPIEP"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: >-
+          http://whf00ova.in.oracle.com:32517/ords/RESTUTIL/RestTest/RestTest/
+        httpMethod: "GET"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - endPointName: "getSomething"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "/get/something"
+        httpMethod: "GET"
+      targetEndPoints:
+        - endPointName: "dbProcEP"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - endPointName: "postSomething"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "/post/something"
+        httpMethod: "POST"
+      targetEndPoints:
+        - endPointName: "dbProcEP"
+      logging-required: false
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - endPointName: "postAPIEP"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: >-
+          http://whf00ova.in.oracle.com:32517/ords/RESTUTIL/RestTest/RestTest/
+        httpMethod: "POST"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - endPointName: "kafkaPutEP"
+      transport: "kafka"
+      authCredialName: "kafka_cred"
+      kafkaEndPoint:
+        topic: "saga-notification-topic"
+        groupId: "saga-1"
+      msgCodeIdentifier:
+        identifier: "jsonPath"
+        identifierTag: "/msgCode"
+    - endPointName: "jmsEP"
+      transport: "jms"
+      jmsEndPoint:
+        queueName: "jms/q"
+        queueConnectionFactory: "jms/qcf"
+      authCredialName: "jms_cred"
+    - endPointName: "shellEP"
+      transport: "shell"
+      payload-identifier:
+        value: "ls -alrt /tmp"
+    - endPointName: "aqPutEP"
+      transport: "aq"
+      aqEndPoint:
+        queueName: "EVENT_REPLY_Q"
+      authCredialName: "db_cred"
+    - endPointName: "aqEventListener"
+      transport: "aq"
+      aqEndPoint:
+        queueName: "EVENT_NOTIF_Q"
+      authCredialName: "db_cred"
+      msgCodeIdentifier:
+        value: "unitTest"
+      headers:
+        - headerName: "Content-Type"
+        - headerName: "fileName"
+        - headerName: "saga_proxy_queue"
+      additionalProperties:
+        listenerThreads: 3
+    - endPointName: "mqListenerEP"
+      transport: "mq"
+      mqEndPoint:
+        queueName: "queue:///DEV.QUEUE.1"
+      msgCodeIdentifier:
+        value: "t24Response"
+      authCredialName: "ibmmq_cred"
+    - endPointName: "jobEP"
+      transport: "job"
+      payload-identifier:
+        value1: "<job>hi</job>"
+      targetEndPoints:
+        - endPointName: "fileWatcherEP"
+      jobEndPoint:
+        groupName: "jobGroup"
+        cronExpression: "0/20 * * * * ?"
+      authCredialName: "db_cred"
+      additionalProperties:
+        runAsync: true
+        skipOnConcurrency: true
+    - endPointName: "kafkaListner"
+      transport: "kafka"
+      kafkaEndPoint:
+        topic: "saga-listen-topic"
+        groupId: "saga-2"
+      authCredialName: "kafka_cred"
+      msgCodeIdentifier:
+        value: "messageFromKafka"
+    - endPointName: "fileWatcherEP"
+      transport: "scandir"
+      fileEndPoint:
+        fileWatchDirectory: "/Users/RVIJAYAN/Downloads/tmp/"
+        fileArchiveDirectory: "/Users/RVIJAYAN/Downloads/tmp1/"
+        graceTime: 10000
+        sleepTime: 1000
+      authCredialName: "db_cred"
+      additionalProperties:
+        listenerThreads: 3
+        runAsync: false
+        skipOnConcurrency: true
+    - transport: "http"
+      httpEndPoint:
+        endPointURL: "https://jsonplaceholder.typicode.com/posts/1"
+        httpMethod: "GET"
+      endPointName: "httpget"
+      payloadIdentifier:
+        value: "{}"
+    - endPointName: "httpex"
+      transport: "http"
+      httpEndPoint:
+        endPointURL: "/http/api/httpgettest"
+        httpMethod: "GET"
+      targetEndPoints:
+        - endPointName: "httpget"
+      headers:
+        - headerName: "Content-Type"
+          headerValue: "application/json"
+    - endPointName: "sp_httpget"
+      transport: "oracle"
+      authCredialName: "db_saga"
+      oracleEndPoint:
+        statement: >-
+          begin
+          pkg_saga_notify.sp_httpgettest(:input,:headers,:output,:outputheaders);
+          end;
+messages:
+  msgCodes:
+    - msgCode: "unitTest"
+      endPointNames:
+        - endPointName: "dbProcEP"
+        - endPointName: "fileWrterEP"
+        - endPointName: "shellEP"
+        - endPointName: "restAPIEP"
+        - endPointName: "postAPIEP"
+        - endPointName: "mqPutEP"
+        - endPointName: "aqPutEP"
+listeners:
+  endPointNames:
+    - endPointName: "getSomething"
+    - endPointName: "jmsEP"
+    - endPointName: "aqEventListener"
+    - endPointName: "mqListenerEP"
+    - endPointName: "kafkaListner"
+    - endPointName: "jobEP"
+    - endPointName: "fileWatcherEP"
+    - endPointName: "httpex"
+authorization:
+  credentials:
+    - authCredialName: "db_cred"
+      oracleConnection:
+        dbUrl: "jdbc:oracle:thin:@//whf00ova.in.oracle.com:1521/PDB1"
+        initialPoolSize: 2
+        minPoolSize: 2
+        maxPoolSize: 20
+        userName: "RESTUTIL"
+        password: "RESTUTIL"
+    - authCredialName: "ibmmq_cred"
+      mqConnection:
+        queueManager: "QM1"
+        channel: "DEV.ADMIN.SVRCONN"
+        host: "100.76.135.165"
+        port: 1414
+        userName: "admin"
+        password: "passw0rd"
+        appName: "Oracle-Saga"
+    - authCredialName: "authToken"
+      httpConnection:
+        authType: "OAUTH2"
+        keyUrl: >-
+          http://fsgbu-mum-266.snbomprshared1.gbucdsint02bom.oraclevcn.com:32515/ords/RESTUTIL/oauth/token
+        authMethod: "Basic"
+        userName: "XjT79KzA6X-gJGXVYcKI-w.."
+        password: "kiNrAFAVmTLyZkZ_Ie3xZg.."
+    - authCredialName: "jms_cred"
+      jmsConnection:
+        initialContextFactory: "weblogic.jndi.WLInitialContextFactory"
+        providerURL: "t3://10.40.158.90:7001"
+    - authCredialName: "kafka_cred"
+      kafkaConnection:
+        bootStrapServers: "10.40.158.91:9092"
+        kafkaProperties: >-
+          C:/Users/leduc/Desktop/SAGANEW/saga-extracted/WEB-INF/classes/kafkaProp.properties
+    - authCredialName: "db_saga"
+      oracleConnection:
+        userName: "saga"
+        password: 123
+        dbUrl: "jdbc:oracle:thin:@//192.168.116.131:1521/cdb1"
+        initialPoolSize: 2
+        maxPoolSize: 20
+        minPoolSize: 2
