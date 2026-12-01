@@ -11,3 +11,11 @@ New-Item -ItemType Directory -Force .\src\main\db\init
 mvn clean package -DskipTests
 
 Copy-Item .\target\OracleBankingSaga-5.1.4.war.original .\target\saga.war -Force
+
+java -jar target\OracleBankingSaga-5.1.4.war --spring.config.location=file:///E:/MayAo/Project/PBVNSAGA/config/applications.yaml
+
+cd /u01/app/saga1
+nohup /u01/software/JAVA11/bin/java -Xms512m -Xmx2g -jar OracleBankingSaga-5.1.4.war \
+  --spring.config.location=file:/u01/app/saga1/applications.yaml > saga.out 2>&1 &
+echo $! > saga.pid
+tail -f saga.out
