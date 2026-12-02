@@ -1,0 +1,44 @@
+/u01/app/SAGA/lib/saga-pdf-upload-oracle.jar
+com.pbb.saga.PdfUploadHandler
+process
+
+
+Trường	Giá trị
+externalJarFile	/u01/app/SAGA/lib/saga-pdf-upload.jar
+className	com.pbb.saga.PdfUploadHandler
+methodName	process
+
+
+
+sudo mkdir -p /u01/app/SAGA/lib
+sudo chown -R oracle:$(id -gn oracle) /u01/app/SAGA/lib
+sudo chmod 755 /u01/app/SAGA/lib
+sudo chmod 644 /u01/app/SAGA/lib/*.jar
+
+
+sudo mkdir -p /u01/app/SAGA/lib
+sudo chown -R oracle:$(id -gn oracle) /u01/app/SAGA/filetest/
+sudo chmod 755 /u01/app/SAGA/filetest/
+sudo chmod 644 /u01/app/SAGA/lib/*.jar
+
+cd C:\Users\leduc\Desktop\SAGANEW
+
+javac --release 11 -d build src\com\pbb\saga\PdfUploadHandler.java
+
+jar cf saga-pdf-upload.jar -C build .
+
+jar tf saga-pdf-upload.jar
+
+
+mkdir -p /u01/app/SAGA/filescan/fileWatchDirectory
+mkdir -p /u01/app/SAGA/filescan/fileArchiveDirectory
+
+chmod 750 /u01/app/SAGA/filescan/fileWatchDirectory
+chmod 750 /u01/app/SAGA/filescan/fileArchiveDirectory
+sudo chown -R oracle:$(id -gn oracle) /u01/app/SAGA/filescan
+sudo chmod 755 /u01/app/SAGA/filescan
+
+
+sudo chmod 644 /u01/app/SAGA/lib/*.jar
+
+cp /u01/app/SAGA/tmp/1.pdf /u01/app/SAGA/filescan/fileWatchDirectory/ 

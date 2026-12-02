@@ -8,6 +8,8 @@ application:
   asycThreadPoolSize: 20
   asycThreadPoolMaxSize: 50
   asycThreadQueuelSize: 20
+  apiAuthUser: "saga"
+  apiAuthPassword: "saga"
 jasypt:
   encryptor:
     password: "g1QFc2W1DA2n3c30530q1C0v0R6dCA"
@@ -25,7 +27,7 @@ logger:
     LogStash: false
   properties:
     level: "info"
-    logFilePath: "/u01/app/SAGA"
+    logFilePath: "C:/Work/SAGA/log1"
     logStashHost: null
     logStashPort: null
   ui:
